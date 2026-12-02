@@ -4,7 +4,7 @@ const fragment = `
 precision highp float;
 uniform sampler2D photo;
 uniform vec2 size, sun, tilt;
-uniform float time, pixel, night, gold, radius, snowing, lit;
+uniform float time, pixel, night, gold, radius, snowing, lit, blow;
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -22,7 +22,7 @@ float fbm(vec2 p) {
 }
 float flakes(vec2 p, float cell, float r, float speed, float drift) {
   p.y -= time * speed;
-  p.x += sin(time * .35 + drift) * 14. + drift * 90.;
+  p.x += sin(time * .35 + drift) * 14. + drift * 90. - blow * speed * .03;
   vec2 id = floor(p / cell);
   vec2 at = fract(p / cell) - .5;
   float h = hash(id + drift);
@@ -174,7 +174,7 @@ export function startLandscape(hero, image, sun) {
   gl.vertexAttribPointer(gl.getAttribLocation(program, "at"), 2, gl.FLOAT, false, 0, 0);
   const at = (name) => gl.getUniformLocation(program, name);
   const uniforms = Object.fromEntries(
-    ["size", "sun", "tilt", "time", "pixel", "night", "gold", "radius", "snowing", "lit"].map((name) => [name, at(name)]),
+    ["size", "sun", "tilt", "time", "pixel", "night", "gold", "radius", "snowing", "lit", "blow"].map((name) => [name, at(name)]),
   );
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -183,7 +183,11 @@ export function startLandscape(hero, image, sun) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
 
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const pixel = Math.min(devicePixelRatio || 1, 1.5);
+  let pixel = Math.min(devicePixelRatio || 1, 1.5);
+  let gust = 0;
+  let blow = 0;
+  let before = 0;
+  let slow = 0;
   let wanted = [0, 0];
   let tilt = [0, 0];
   let visible = true;
@@ -205,11 +209,24 @@ export function startLandscape(hero, image, sun) {
     litNow = calm.matches ? wantedLit : litNow + (wantedLit - litNow) * 0.05;
     gl.uniform1f(uniforms.lit, litNow);
     gl.uniform1f(uniforms.snowing, calm.matches ? 0 : 1);
+    gl.uniform1f(uniforms.blow, blow);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function loop(now) {
     frame = requestAnimationFrame(loop);
+    // Phones that struggle get fewer pixels rather than a jerky picture.
+    const gap = now - before;
+    before = now;
+    if (gap < 400) slow = slow * 0.97 + (gap > 45 ? 0.03 : 0);
+    if (slow > 0.6 && pixel > 0.6) {
+      pixel = Math.max(0.6, pixel * 0.75);
+      slow = 0;
+      resize();
+    }
     if (now - last < 32) return;
+    const step = Math.min(now - last, 100) / 1000;
+    gust *= Math.exp(-step * 0.9);
+    blow += gust * step * 60;
     last = now;
     tilt = tilt.map((value, i) => value + (wanted[i] - value) * 0.07);
     paint(now);
@@ -232,6 +249,8 @@ export function startLandscape(hero, image, sun) {
   repaint = () => {
     if (calm.matches && canvas.width > 1) paint(20000);
   };
+  // A touch on the sun or the moon raises a gust of wind.
+  sun.addEventListener("click", () => (gust = 4));
   image.after(canvas);
   hero.classList.add("alive");
   new ResizeObserver(resize).observe(hero);

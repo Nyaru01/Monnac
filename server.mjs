@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join } from "node:path";
+import { gzipSync } from "node:zlib";
 import { DatabaseSync } from "node:sqlite";
 import { promised, sections } from "./public/menus.js";
 
@@ -127,7 +128,10 @@ const assets = new Map(
   files.map((file) => {
     const body = readFileSync(new URL("public/" + file, import.meta.url));
     const tag = '"' + createHash("sha256").update(body).digest("hex").slice(0, 20) + '"';
-    return ["/" + file, { type: types[extname(file)], body, tag }];
+    const type = types[extname(file)];
+    // Pictures and fonts are compressed already.
+    const small = /text|manifest/.test(type) ? gzipSync(body) : null;
+    return ["/" + file, { type, body, small, tag }];
   }),
 );
 assets.set("/", assets.get("/index.html"));
@@ -158,6 +162,13 @@ const server = createServer(async (request, response) => {
       if (request.headers["if-none-match"] === asset.tag) {
         response.writeHead(304, { "Cache-Control": "no-cache" });
         return response.end();
+      }
+      if (asset.small) {
+        response.setHeader("Vary", "Accept-Encoding");
+        if (/\bgzip\b/.test(request.headers["accept-encoding"] || "")) {
+          response.setHeader("Content-Encoding", "gzip");
+          return send(200, asset.small, asset.type);
+        }
       }
       return send(200, asset.body, asset.type);
     }

@@ -198,6 +198,7 @@ $("family").addEventListener("click", () => {
       .join("") +
     "</ul>";
   $("change-name").hidden = true;
+  $("share-mine").hidden = true;
   $("mine").showModal();
   $("mine").focus();
   $("mine").scrollTop = 0;
@@ -237,22 +238,53 @@ async function call(path, data) {
   return result;
 }
 
+let latest = 0;
 async function refresh() {
   if (busy || document.hidden) return;
+  // Only the newest answer counts: an older one must not undo it.
+  const turn = ++latest;
   try {
     const next = await call("state");
-    if (busy) return;
+    if (busy || turn !== latest) return;
+    const news = loaded ? newsIn(next) : [];
     state = next;
     loaded = true;
     $("offline").hidden = true;
+    render();
+    tell(news);
   } catch {
     $("offline").hidden = false;
   }
   render();
 }
 
+// What the others have just noted, told once and shown on the line itself.
+function newsIn(next) {
+  const seen = new Set(state.bringing.map((row) => row.item + " " + keyOf(row.name)));
+  return [
+    ...next.bringing
+      .filter((row) => !isMe(row.name) && !seen.has(row.item + " " + keyOf(row.name)))
+      .map((row) => ({ item: row.item, who: row.name + " apporte : " })),
+    ...next.already
+      .filter((item) => !state.already.includes(item))
+      .map((item) => ({ item, who: "On a déjà : " })),
+  ];
+}
+function tell(news) {
+  const known = labels();
+  const fresh = news.filter(({ item }) => known.has(item));
+  if (!fresh.length) return;
+  for (const { item } of fresh)
+    document
+      .querySelector(`[data-item="${CSS.escape(item)}"]`)
+      ?.animate([{ backgroundColor: "#ffc98f99" }, { backgroundColor: "#ffc98f00" }], { duration: 2600, easing: "ease-in" });
+  if (!$("toast").hidden || document.querySelector("dialog[open]")) return;
+  toast(fresh.length === 1 ? fresh[0].who + known.get(fresh[0].item).label : fresh.length + " nouveautés dans la liste");
+}
+
 async function send(path, data) {
   busy++;
+  latest++;
   try {
     const next = await call(path, data);
     if (busy === 1) state = next;
@@ -320,6 +352,7 @@ function openMine() {
       "</ul>"
     : "<p>Tu n’as encore rien choisi. Touche un plat dans la liste.</p>";
   $("mine-title").textContent = "Ma liste";
+  $("share-mine").hidden = !rows.length;
   $("change-name").hidden = false;
   $("change-name").textContent = "Je ne suis pas " + me;
   $("mine").showModal();
@@ -336,6 +369,28 @@ $("mine-list").addEventListener("click", (event) => {
   const { label } = labels().get(drop);
   $("mine").close();
   setBringing(drop, label, false, me);
+});
+$("share-mine").addEventListener("click", async () => {
+  const known = labels();
+  const text =
+    "J’apporte à Monnac :\n" +
+    state.bringing
+      .filter((row) => isMe(row.name) && known.has(row.item))
+      .map(({ item, note }) => "• " + known.get(item).label + (note ? " (" + note + ")" : ""))
+      .join("\n");
+  try {
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ text });
+    else {
+      await navigator.clipboard.writeText(text);
+      $("mine").close();
+      toast("Ta liste est copiée.");
+    }
+  } catch (error) {
+    if (error.name !== "AbortError") {
+      $("mine").close();
+      toast("La liste n’a pas pu être partagée.");
+    }
+  }
 });
 $("change-name").addEventListener("click", () => {
   $("mine").close();

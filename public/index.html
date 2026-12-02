@@ -15,6 +15,8 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="preload" href="/monnac-hiver.jpg" as="image" fetchpriority="high" />
+    <link rel="preload" href="/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
     <script type="module" src="/app.js"></script>
   </head>
@@ -98,7 +100,10 @@
       <form method="dialog">
         <h2 id="mine-title">Ma liste</h2>
         <div id="mine-list"></div>
-        <button class="main">D’accord</button>
+        <div class="choices">
+          <button class="main">D’accord</button>
+          <button type="button" class="second" id="share-mine" hidden>Envoyer ma liste de courses</button>
+        </div>
         <button type="button" class="quiet" id="change-name"></button>
       </form>
     </dialog>
