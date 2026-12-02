@@ -126,6 +126,7 @@ const server = createServer(async (request, response) => {
       !/^application\/json\b/.test(request.headers["content-type"] || "")
     )
       return json(403, { message: "Origine non autorisée." });
+    request.setEncoding("utf8");
     let body = "";
     for await (const chunk of request) {
       body += chunk;
