@@ -4,7 +4,7 @@ const fragment = `
 precision highp float;
 uniform sampler2D photo;
 uniform vec2 size, sun, tilt;
-uniform float time, pixel, night, gold, radius, snowing, lit, blow;
+uniform float time, pixel, night, gold, radius, snowing, lit, blow, phase;
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -75,12 +75,47 @@ void main() {
 
   // Sun by day, moon by night.
   float d = length(p - sun) / radius;
-  vec3 light = mix(mix(vec3(1., .93, .76), vec3(1., .74, .42), gold), vec3(.9, .94, 1.), night);
   float veil = .75 + .5 * fbm(p / 70. + vec2(time * .04, 0.));
-  col += light * exp(-d * 1.15) * veil * mix(.6, .42, night);
-  col = mix(col, light * 1.02, (1. - smoothstep(.8, mix(1.15, .96, night), d)) * .97);
+  vec3 warm = mix(vec3(1., .93, .76), vec3(1., .74, .42), gold);
+  vec3 day = col + warm * exp(-d * 1.15) * veil * .6;
+  day = mix(day, warm * 1.02, (1. - smoothstep(.8, 1.15, d)) * .97);
 
-  // Lit windows down in the valley.
+  float full = .5 - .5 * cos(phase * 6.28318);
+  vec3 dark2 = col + vec3(.62, .74, 1.) * (exp(-d * .55) * .42 + exp(-d * d * .55) * .34) * veil * (.3 + .7 * full);
+  if (d < 1.06) {
+    vec2 q = (p - sun) / radius;
+    // Seen from France, the moon leans a little.
+    q = mat2(.94, -.34, .34, .94) * q;
+    float z = sqrt(max(0., 1. - dot(q, q)));
+    vec3 n = vec3(q, z);
+    vec3 from2 = vec3(sin(phase * 6.28318), 0., -cos(phase * 6.28318));
+    // Seas, craters with a bright rim, and fine dust.
+    vec2 ground = q * (1. + .35 * dot(q, q));
+    // Large soft seas, mostly on the upper left, as on the real one.
+    float wobble = fbm(ground * 3.2 + 5.) - .5;
+    float seas = 0.;
+    seas = max(seas, smoothstep(.46, .16, length(ground - vec2(-.34, -.36)) + wobble * .28));
+    seas = max(seas, smoothstep(.34, .1, length(ground - vec2(.2, -.36)) + wobble * .26) * .9);
+    seas = max(seas, smoothstep(.36, .1, length(ground - vec2(.36, -.06)) + wobble * .26) * .85);
+    seas = max(seas, smoothstep(.5, .16, length((ground - vec2(-.56, .1)) * vec2(1., .8)) + wobble * .34) * .75);
+    seas = max(seas, smoothstep(.3, .08, length(ground - vec2(-.2, .34)) + wobble * .3) * .55);
+    float rough = fbm(ground * 8. + 20.);
+    // One bright young crater and its rays, low down.
+    vec2 tycho = ground - vec2(-.1, .66);
+    float ray = pow(max(0., noise(vec2(atan(tycho.y, tycho.x) * 4.5, 2.)) - .35), 1.2) * exp(-length(tycho) * 2.3);
+    float spot = smoothstep(.1, .02, length(tycho));
+    float tone = .97 - seas * .27 + (rough - .5) * .13 + ray * .32 + spot * .1;
+    float lit2 = smoothstep(-.1, .42, dot(n, from2) + (rough - .5) * .1);
+    vec3 face = vec3(.99, .965, .9) * tone * (.8 + .2 * z) * 1.05;
+    vec3 shade = mix(col, vec3(.15, .2, .34) * tone, .78);
+    vec3 moon = mix(shade, face, lit2);
+    dark2 = mix(dark2, moon, 1. - smoothstep(.985, 1.015, d));
+  }
+  // Thin clouds drift in front of it.
+  float wisp = smoothstep(.56, .82, fbm(vec2(p.x / 120. - time * .035, p.y / 34.)));
+  dark2 = mix(dark2, vec3(.2, .27, .46), wisp * .34 * (1. - smoothstep(.9, 2.4, d)));
+  col = mix(day, dark2, night);
+
   // One more is lit for every few dishes found, so the valley wakes up with the list.
   float lamps = 0.;
   for (int i = 0; i < 18; i++) {
@@ -122,6 +157,14 @@ export function setProgress(share) {
   repaint();
 }
 
+// 0 is the new moon, 0.5 the full one. ?lune=0.5 previews a phase.
+function moonPhase() {
+  const asked = new URLSearchParams(location.search).get("lune");
+  if (asked !== null && Number(asked) >= 0 && Number(asked) <= 1) return Number(asked);
+  const days = (Date.now() - Date.UTC(2000, 0, 6, 18, 14)) / 86400000;
+  return (days / 29.530588853) % 1;
+}
+
 const bump = (x, centre, width) => Math.exp(-(((x - centre) / width) ** 2));
 const ramp = (x, from, to) => Math.min(1, Math.max(0, (x - from) / (to - from)));
 
@@ -138,10 +181,12 @@ function lightNow() {
   };
 }
 
+let afterTint = () => {};
 function tintPage() {
   const dark = lightNow().night > 0.5;
   document.body.classList.toggle("dark", dark);
   document.querySelector('meta[name="theme-color"]').content = dark ? "#0f1a38" : "#3c5078";
+  afterTint();
 }
 tintPage();
 setInterval(tintPage, 60000);
@@ -174,7 +219,7 @@ export function startLandscape(hero, image, sun) {
   gl.vertexAttribPointer(gl.getAttribLocation(program, "at"), 2, gl.FLOAT, false, 0, 0);
   const at = (name) => gl.getUniformLocation(program, name);
   const uniforms = Object.fromEntries(
-    ["size", "sun", "tilt", "time", "pixel", "night", "gold", "radius", "snowing", "lit", "blow"].map((name) => [name, at(name)]),
+    ["size", "sun", "tilt", "time", "pixel", "night", "gold", "radius", "snowing", "lit", "blow", "phase"].map((name) => [name, at(name)]),
   );
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -210,6 +255,7 @@ export function startLandscape(hero, image, sun) {
     gl.uniform1f(uniforms.lit, litNow);
     gl.uniform1f(uniforms.snowing, calm.matches ? 0 : 1);
     gl.uniform1f(uniforms.blow, blow);
+    gl.uniform1f(uniforms.phase, moonPhase());
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function loop(now) {
@@ -241,7 +287,13 @@ export function startLandscape(hero, image, sun) {
     canvas.height = Math.max(1, Math.round(hero.clientHeight * pixel));
     const frameBox = hero.getBoundingClientRect();
     const box = sun.getBoundingClientRect();
-    sunAt = [box.left - frameBox.left + box.width / 2, box.top - frameBox.top + box.height / 2, box.width * 0.31];
+    // By night the count sits under the moon, which moves up to make room.
+    const night = document.body.classList.contains("dark");
+    sunAt = [
+      box.left - frameBox.left + box.width / 2,
+      box.top - frameBox.top + box.height * (night ? 0.39 : 0.5),
+      box.width * (night ? 0.27 : 0.31),
+    ];
     // Resizing clears the canvas: never leave it black until the next frame.
     paint(calm.matches ? 20000 : performance.now());
   }
@@ -253,6 +305,7 @@ export function startLandscape(hero, image, sun) {
   sun.addEventListener("click", () => (gust = 4));
   image.after(canvas);
   hero.classList.add("alive");
+  afterTint = resize;
   new ResizeObserver(resize).observe(hero);
   resize();
   new IntersectionObserver((entries) => {
