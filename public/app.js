@@ -146,7 +146,7 @@ function render() {
     ? ""
     : done === all.length
       ? "Tout est trouvé, vivement Noël !"
-      : `Déjà ${done} sur ${all.length}`;
+      : `${done} sur ${all.length}`;
   if ($("progress-text").textContent !== text) $("progress-text").textContent = text;
   $("progress").max = all.length;
   $("progress").value = done;
@@ -156,7 +156,7 @@ function render() {
   renderFamily();
   $("only-left").hidden = !loaded || (!onlyLeft && (!done || done === all.length));
   $("only-left").setAttribute("aria-pressed", onlyLeft);
-  $("only-left").textContent = onlyLeft ? "Tout voir" : "Ce qui reste";
+  $("only-left").textContent = onlyLeft ? "Tout voir" : "Il en reste " + (all.length - done);
   $("me").hidden = !me;
   const mine = state.bringing.filter((row) => isMe(row.name)).length;
   $("me").innerHTML = me ? bubble(me) + "<span>Ma liste</span><b>" + mine + "</b>" : "";
@@ -599,8 +599,11 @@ addEventListener(
   "scroll",
   () => {
     const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 40;
-    if (Math.abs(scrollY - lastScroll) < 8 && !atEnd) return;
-    $("me").classList.toggle("aside", scrollY > lastScroll && scrollY > 160 && !atEnd);
+    const atTop = scrollY < 90;
+    $("cue").classList.toggle("gone", !atTop);
+    if (Math.abs(scrollY - lastScroll) < 8 && !atEnd && !atTop) return;
+    // At the very top the invitation to scroll takes its place.
+    $("me").classList.toggle("aside", atTop || (scrollY > lastScroll && !atEnd));
     lastScroll = scrollY;
   },
   { passive: true },

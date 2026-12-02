@@ -21,6 +21,15 @@
     <script type="module" src="/app.js"></script>
   </head>
   <body>
+    <script>
+      // Set the night palette before anything is painted.
+      (function () {
+        var asked = new URLSearchParams(location.search).get("heure");
+        var now = new Date();
+        var hour = asked ? Number(asked) : now.getHours() + now.getMinutes() / 60;
+        if (hour > 18.2 || hour < 7.55) document.body.className = "dark";
+      })();
+    </script>
     <header class="hero">
       <img src="/monnac-hiver.jpg" alt="La campagne de Monnac sous la neige" fetchpriority="high" />
       <div id="lights" class="lights" aria-hidden="true"></div>
@@ -50,9 +59,9 @@
         <p id="hello" class="hello"></p>
         <p class="lead">Touche ce que tu veux apporter.</p>
         <div id="string" class="string" aria-hidden="true"></div>
-        <p id="progress-text" aria-live="polite"></p>
         <progress id="progress" class="hidden" value="0" max="1" aria-labelledby="progress-text"></progress>
         <div class="tools">
+          <p id="progress-text" class="hidden" aria-live="polite"></p>
           <button type="button" id="family" class="family" aria-haspopup="dialog" hidden></button>
           <button type="button" id="only-left" class="only-left" aria-pressed="false" hidden></button>
         </div>
@@ -139,7 +148,8 @@
       </form>
     </dialog>
 
-    <button type="button" id="me" class="me" aria-haspopup="dialog" hidden></button>
+    <a href="#24-soir" id="cue" class="cue">Voir les menus<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7" /></svg></a>
+    <button type="button" id="me" class="me aside" aria-haspopup="dialog" hidden></button>
     <div id="toast" class="toast" role="status" hidden><span></span><button type="button">Annuler</button></div>
   </body>
 </html>
