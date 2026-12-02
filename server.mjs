@@ -1,0 +1,147 @@
+import { randomUUID } from "node:crypto";
+import { mkdirSync, readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { extname, join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { promised, sections } from "./public/menus.js";
+
+const port = Number(process.env.PORT) || 3000;
+const folder = process.env.RAILWAY_VOLUME_MOUNT_PATH || "data";
+mkdirSync(folder, { recursive: true });
+const db = new DatabaseSync(join(folder, "noel.sqlite"));
+db.exec(`
+  PRAGMA journal_mode = WAL;
+  CREATE TABLE IF NOT EXISTS extras (id TEXT PRIMARY KEY, section TEXT NOT NULL, label TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS bringing (
+    item TEXT NOT NULL, person TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY (item, person)
+  );
+`);
+
+const keyOf = (name) => name.normalize("NFC").toLocaleLowerCase("fr-FR");
+const addPerson = db.prepare(
+  "INSERT INTO bringing (item, person, name) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
+);
+// Seed once: user_version remembers it even if the promise is withdrawn later.
+if (db.prepare("PRAGMA user_version").get().user_version === 0) {
+  for (const [item, name] of promised) addPerson.run(item, keyOf(name), name);
+  db.exec("PRAGMA user_version = 1");
+}
+
+const fixedItems = new Set(sections.flatMap((s) => s.items.map(([id]) => id)));
+const sectionIds = new Set(sections.map((s) => s.id));
+const count = (table) => db.prepare(`SELECT count(*) AS n FROM ${table}`).get().n;
+
+function state() {
+  return {
+    extras: db.prepare("SELECT id, section, label FROM extras ORDER BY rowid").all(),
+    bringing: db.prepare("SELECT item, name FROM bringing ORDER BY rowid").all(),
+  };
+}
+
+function clean(value, max) {
+  if (typeof value !== "string") return "";
+  const text = value.replace(/\s+/g, " ").trim();
+  return text.length <= max ? text : "";
+}
+
+class Refusal extends Error {}
+
+const actions = {
+  "/api/toggle"({ item, name, on }) {
+    const known =
+      fixedItems.has(item) ||
+      (typeof item === "string" &&
+        db.prepare("SELECT 1 FROM extras WHERE id = ?").get(item));
+    const person = clean(name, 24);
+    if (!known || !person) throw new Refusal("Cette ligne n’existe plus.");
+    if (on) {
+      if (count("bringing") >= 1000) throw new Refusal("La liste est pleine.");
+      addPerson.run(item, keyOf(person), person);
+      return;
+    }
+    db.prepare("DELETE FROM bringing WHERE item = ? AND person = ?").run(item, keyOf(person));
+    // An added line disappears once nobody brings it any more.
+    db.prepare(
+      "DELETE FROM extras WHERE id = ? AND NOT EXISTS (SELECT 1 FROM bringing WHERE item = extras.id)",
+    ).run(item);
+  },
+  "/api/add"({ section, label, name }) {
+    const text = clean(label, 60);
+    const person = clean(name, 24);
+    if (!sectionIds.has(section) || !text || !person)
+      throw new Refusal("Écris ce que tu apportes, en 60 lettres maximum.");
+    if (count("extras") >= 200) throw new Refusal("La liste est pleine.");
+    const id = randomUUID();
+    db.prepare("INSERT INTO extras (id, section, label) VALUES (?, ?, ?)").run(id, section, text);
+    addPerson.run(id, keyOf(person), person);
+  },
+};
+
+const types = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".webmanifest": "application/manifest+json",
+  ".jpg": "image/jpeg",
+  ".png": "image/png",
+  ".woff2": "font/woff2",
+  ".txt": "text/plain; charset=utf-8",
+};
+const files = [
+  "index.html", "style.css", "app.js", "menus.js", "sw.js", "manifest.webmanifest",
+  "monnac-hiver.jpg", "fonts/dm-sans.woff2", "fonts/OFL-DM-Sans.txt",
+  "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png",
+];
+const assets = new Map(
+  files.map((file) => [
+    "/" + file,
+    { type: types[extname(file)], body: readFileSync(new URL("public/" + file, import.meta.url)) },
+  ]),
+);
+assets.set("/", assets.get("/index.html"));
+
+const server = createServer(async (request, response) => {
+  const send = (status, body, type = "application/json") => {
+    response.writeHead(status, {
+      "Content-Type": type,
+      "Cache-Control": type === "application/json" ? "no-store" : "no-cache",
+      "X-Content-Type-Options": "nosniff",
+    });
+    response.end(request.method === "HEAD" ? undefined : body);
+  };
+  const json = (status, data) => send(status, JSON.stringify(data));
+  try {
+    const path = request.url.split("?")[0];
+    if (request.method === "GET" || request.method === "HEAD") {
+      if (path === "/api/state") return json(200, state());
+      const asset = assets.get(path);
+      return asset ? send(200, asset.body, asset.type) : json(404, { message: "Page introuvable." });
+    }
+    const action = Object.hasOwn(actions, path) && request.method === "POST" && actions[path];
+    if (!action) return json(404, { message: "Action inconnue." });
+    const origin = request.headers.origin;
+    if (
+      !origin ||
+      new URL(origin).host !== request.headers.host ||
+      !/^application\/json\b/.test(request.headers["content-type"] || "")
+    )
+      return json(403, { message: "Origine non autorisée." });
+    let body = "";
+    for await (const chunk of request) {
+      body += chunk;
+      if (body.length > 2000) return json(413, { message: "Texte trop long." });
+    }
+    action(Object(JSON.parse(body)));
+    json(200, state());
+  } catch (error) {
+    if (error instanceof Refusal || error instanceof SyntaxError)
+      return json(400, { message: error instanceof Refusal ? error.message : "Demande illisible." });
+    console.error(error);
+    json(500, { message: "Petit souci, réessaie dans un instant." });
+  }
+});
+server.listen(port, () => console.log("Noël à Monnac sur le port " + port));
+process.on("SIGTERM", () => {
+  db.close();
+  process.exit(0);
+});
