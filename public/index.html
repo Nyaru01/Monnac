@@ -63,10 +63,13 @@
         <div class="tools">
           <p id="progress-text" class="hidden" aria-live="polite"></p>
           <div id="only-left" class="filter" role="group" aria-label="Plats affichés" hidden>
-            <button type="button" data-left="" aria-pressed="true">Tout <b></b></button>
+            <button type="button" data-left="" aria-pressed="true">Tout</button>
             <button type="button" data-left="1" aria-pressed="false">À prendre <b></b></button>
           </div>
-          <button type="button" id="family" class="family" aria-haspopup="dialog" hidden></button>
+          <button type="button" id="family" class="family" aria-haspopup="dialog" aria-label="La famille, qui apporte quoi" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6" /><path d="M2.500 20c.4-4.200 3-6.300 6.500-6.300s6.100 2.100 6.500 6.300M15.800 4.900a3.400 3.400 0 0 1 0 6.300M18 14.300c2.100.8 3.300 2.700 3.500 5.700" /></svg>
+            La famille
+          </button>
         </div>
       </div>
       <nav id="jump" aria-label="Aller à un repas"></nav>
@@ -131,10 +134,11 @@
         <h2 id="mine-title">Ma liste</h2>
         <div id="mine-list"></div>
         <div class="choices">
-          <button class="main">D’accord</button>
+          <button class="main" id="mine-main">D’accord</button>
           <button type="button" class="second" id="share-mine" hidden>Envoyer ma liste de courses</button>
         </div>
         <button type="button" class="quiet" id="change-name"></button>
+        <button type="button" class="quiet" id="mine-close" data-close hidden>Fermer</button>
       </form>
     </dialog>
 

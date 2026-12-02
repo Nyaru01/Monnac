@@ -160,7 +160,7 @@ function render() {
   for (const button of $("only-left").children) {
     const left = Boolean(button.dataset.left);
     button.setAttribute("aria-pressed", left === onlyLeft);
-    button.lastElementChild.textContent = left ? all.length - done : all.length;
+    if (left) button.lastElementChild.textContent = all.length - done;
   }
   $("me").hidden = !me;
   const mine = state.bringing.filter((row) => isMe(row.name)).length;
@@ -179,37 +179,42 @@ function familyLists() {
   );
 }
 
-let paintedFamily = "";
 function renderFamily() {
-  const lists = familyLists();
-  const html =
-    `<span class="pile">${lists.slice(0, 2).map(({ name }) => bubble(name)).join("")}</span>` +
-    "Qui ?";
-  $("family").setAttribute("aria-label", "Qui apporte quoi, " + lists.length + (lists.length > 1 ? " personnes" : " personne"));
-  if (html !== paintedFamily) $("family").innerHTML = paintedFamily = html;
-  $("family").hidden = !loaded || !lists.length;
+  $("family").hidden = !loaded || !state.bringing.length;
 }
 const labels = () => new Map(sections.flatMap(itemsOf).map(([id, label]) => [id, { label }]));
 $("family").addEventListener("click", () => {
   const known = labels();
+  const left = [...known.keys()].filter((id) => !isFound(id)).length;
   $("mine-title").textContent = "Qui apporte quoi";
   $("mine-list").innerHTML =
     '<ul class="everyone">' +
     familyLists()
       .map(
         ({ name, rows }) =>
-          `<li>${bubble(name)}<span>${esc(shown(name))}<small>${rows
+          `<li><p>${bubble(name)}${esc(shown(name))}</p><ul>${rows
             .filter(({ item }) => known.has(item))
-            .map(({ item, note }) => esc(known.get(item).label) + (note ? " (" + esc(note) + ")" : ""))
-            .join(", ")}</small></span></li>`,
+            .map(({ item, note }) => `<li><span class="food">${picture(item)}</span><span>${esc(known.get(item).label)}${note ? "<small>" + esc(note) + "</small>" : ""}</span></li>`)
+            .join("")}</ul></li>`,
       )
       .join("") +
     "</ul>";
   $("change-name").hidden = true;
   $("share-mine").hidden = true;
+  $("mine-main").hidden = !left;
+  $("mine-main").textContent = left > 1 ? "Voir les " + left + " choses à prendre" : "Voir ce qui reste à prendre";
+  $("mine-main").dataset.left = "1";
+  $("mine-close").hidden = false;
   $("mine").showModal();
   $("mine").focus();
   $("mine").scrollTop = 0;
+});
+$("mine-main").addEventListener("click", () => {
+  if (!$("mine-main").dataset.left) return;
+  onlyLeft = true;
+  render();
+  // Once the sheet has closed and given the focus back.
+  $("mine").addEventListener("close", () => setTimeout(() => $(sections[0].id).scrollIntoView(), 60), { once: true });
 });
 $("only-left").addEventListener("click", (event) => {
   const button = event.target.closest("button");
@@ -405,6 +410,10 @@ function openMine() {
       "</ul>"
     : "<p>Tu n’as encore rien choisi. Touche un plat dans la liste.</p>";
   $("mine-title").textContent = "Ma liste";
+  $("mine-main").hidden = false;
+  $("mine-main").textContent = "D’accord";
+  delete $("mine-main").dataset.left;
+  $("mine-close").hidden = true;
   $("share-mine").hidden = !rows.length;
   $("change-name").hidden = false;
   $("change-name").textContent = "Je ne suis pas " + me;

@@ -127,10 +127,10 @@ h1 { min-width: 0; color: #fff; filter: drop-shadow(0 2px 10px #0e1a3a8c); }
 .sun b { font-size: clamp(2.7rem, 4.6vw, 4rem); font-weight: 700; letter-spacing: -0.05em; line-height: 0.95; }
 
 main { max-width: 1120px; margin-inline: auto; padding: 0 var(--gutter) 2rem; }
-.intro { position: relative; display: grid; justify-items: center; max-width: 520px; margin: -0.7rem auto 0; text-align: center; }
+.intro { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; max-width: 520px; margin: -0.7rem auto 0; text-align: center; }
 .lead { font-size: clamp(1.28rem, 5.6vw, 1.75rem); font-weight: 650; letter-spacing: -0.03em; line-height: 1.2; text-wrap: balance; }
 .hello { color: var(--clem); font-size: 1rem; font-weight: 600; }
-.string { width: 100%; height: 52px; margin-top: 0.7rem; }
+.string { width: 100%; min-width: 0; contain: inline-size; height: 52px; margin-top: 0.7rem; }
 .string svg { display: block; overflow: visible; }
 .wire { fill: none; stroke: var(--field); stroke-width: 1.2; }
 .bulb .halo { fill: none; }
@@ -171,13 +171,13 @@ main { max-width: 1120px; margin-inline: auto; padding: 0 var(--gutter) 2rem; }
   transition: background-color 0.2s, color 0.2s;
 }
 .tools button:hover { background: var(--raise); }
-.tools .family { padding-left: 0.45rem; }
+.tools .family { padding: 0 1rem 0 0.8rem; }
+.family svg { width: 23px; height: 23px; fill: none; stroke: var(--clem); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .filter { display: flex; padding: 3px; border-radius: 99px; background: var(--card); box-shadow: 0 0 0 1px var(--hair); }
 .tools .filter button { min-height: 44px; padding: 0 0.85rem; background: none; box-shadow: none; color: var(--soft); gap: 0.35rem; }
 .tools .filter button:hover { background: var(--raise); }
 .tools .filter b { font-weight: 600; opacity: 0.75; font-variant-numeric: tabular-nums; }
 .tools .filter button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
-.family .bubble { width: 33px; height: 33px; font-size: 0.88rem; }
 
 /* Les moments du séjour, sur une barre de verre. */
 #jump {
@@ -403,9 +403,12 @@ dialog label { display: block; margin-bottom: 0.4rem; font-weight: 600; }
 #mine-list .food { width: 52px; height: 52px; align-self: center; }
 #mine-list label { margin: 0; }
 #mine-list input { display: block; min-height: 46px; margin-top: 0.35rem; font-weight: 400; }
-#mine-list .everyone li { grid-template-columns: 42px minmax(0, 1fr); align-items: center; }
-#mine-list .everyone .bubble { width: 42px; height: 42px; font-size: 1rem; }
-#mine-list .everyone li > span:last-child { font-weight: 600; }
+#mine-list .everyone > li { display: block; padding: 1rem 0; }
+#mine-list .everyone p { display: flex; align-items: center; gap: 0.7rem; font-size: 1.12rem; font-weight: 650; letter-spacing: -0.015em; }
+#mine-list .everyone .bubble { width: 38px; height: 38px; font-size: 0.95rem; }
+#mine-list .everyone ul { display: grid; gap: 0.5rem; margin: 0.7rem 0 0 0.3rem; }
+#mine-list .everyone ul li { display: flex; align-items: center; gap: 0.8rem; padding: 0; border: 0; line-height: 1.25; }
+#mine-list .everyone .food { flex: none; width: 42px; height: 42px; }
 #mine-list small { display: block; color: var(--soft); font-size: 0.95rem; font-weight: 450; }
 
 .toast {
@@ -469,6 +472,5 @@ dialog label { display: block; margin-bottom: 0.4rem; font-weight: 600; }
 @media (max-width: 400px) {
   .tools { gap: 0.3rem; }
   .tools .filter button { padding: 0 0.75rem; }
-  .tools .family { padding-right: 0.8rem; }
-  .family .bubble + .bubble { display: none; }
+  .tools .family { padding: 0 0.8rem 0 0.65rem; gap: 0.4rem; }
 }
