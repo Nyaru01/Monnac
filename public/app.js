@@ -15,28 +15,35 @@ try {
   // Private browsing: the name is simply asked again next time.
 }
 
-const namesFor = (item) =>
-  state.bringing.filter((row) => row.item === item).map((row) => row.name);
+const rowsFor = (item) => state.bringing.filter((row) => row.item === item);
 const isMe = (name) => me && keyOf(name) === keyOf(me);
 
-function sentence(names) {
-  const others = names.filter((name) => !isMe(name));
-  const list =
-    others.length < 2
-      ? others.join("")
-      : others.slice(0, -1).join(", ") + " et " + others.at(-1);
-  return others.length < names.length && list ? "avec " + list : list;
+const colors = ["#b8440f", "#17664f", "#2c5ca8", "#8a3a7a", "#855600", "#b03052", "#3d6b1f", "#56489e"];
+function colorFor(name) {
+  let sum = 0;
+  for (const letter of keyOf(name)) sum = (sum * 31 + letter.codePointAt(0)) % 9973;
+  return colors[sum % colors.length];
+}
+const bubble = (name) =>
+  `<span class="bubble" style="background:${colorFor(name)}" aria-hidden="true">${esc([...name][0].toLocaleUpperCase("fr-FR"))}</span>`;
+
+function people(rows) {
+  return rows
+    .map(
+      ({ name, note }) =>
+        `<span class="person">${bubble(name)}${isMe(name) ? "Toi" : esc(name)}${note ? ", " + esc(note) : ""}</span>`,
+    )
+    .join(" ");
 }
 
 function line([id, emoji, label]) {
-  const names = namesFor(id);
-  const mine = names.some(isMe);
-  const status = mine ? "Moi" : names.length ? "Moi aussi" : "Je l’apporte";
-  return `<li><button type="button" class="line${mine ? " mine" : names.length ? " taken" : ""}"
+  const rows = rowsFor(id);
+  const mine = rows.some((row) => isMe(row.name));
+  return `<li><button type="button" class="line${mine ? " mine" : rows.length ? " taken" : ""}"
       data-item="${esc(id)}" aria-pressed="${mine}" ${loaded ? "" : "disabled"}>
     <span class="emoji" aria-hidden="true">${emoji}</span>
-    <span class="what">${esc(label)}${sentence(names) ? `<small>${esc(sentence(names))}</small>` : ""}</span>
-    <span class="tap">${mine ? '<span aria-hidden="true">✓ </span>' : ""}${status}</span>
+    <span class="what"><span class="label">${esc(label)}</span>${rows.length ? `<span class="people">${people(rows)}</span>` : ""}</span>
+    <span class="tap" aria-hidden="true"></span><span class="hidden">${rows.length ? "" : "Personne pour l’instant. "}Je l’apporte</span>
   </button></li>`;
 }
 
@@ -52,14 +59,17 @@ function itemsOf(section) {
 let painted = "";
 function render() {
   const html = sections
-    .map(
-      (section) => `<section id="${section.id}" aria-labelledby="t-${section.id}">
-      <p class="when">${section.when}</p>
+    .map((section) => {
+      const items = itemsOf(section);
+      const left = items.filter(([id]) => !rowsFor(id).length).length;
+      const tally = !loaded ? "" : left ? "reste " + left : "Complet ✓";
+      return `<section id="${section.id}" aria-labelledby="t-${section.id}">
+      <p class="when">${section.when}<span class="tally${left ? "" : " full"}">${tally}</span></p>
       <h2 id="t-${section.id}">${section.title}</h2>
-      <ul>${itemsOf(section).map(line).join("")}</ul>
+      <ul>${items.map(line).join("")}</ul>
       <button type="button" class="more" data-add="${section.id}" ${loaded ? "" : "disabled"}>+ Ajouter autre chose</button>
-    </section>`,
-    )
+    </section>`;
+    })
     .join("");
   if (html !== painted) {
     const focused = document.activeElement?.dataset?.item;
@@ -70,17 +80,17 @@ function render() {
         ?.focus({ preventScroll: true });
   }
   const all = sections.flatMap(itemsOf);
-  const done = all.filter(([id]) => namesFor(id).length).length;
+  const done = all.filter(([id]) => rowsFor(id).length).length;
   const text = !loaded
     ? ""
     : done === all.length
       ? "Tout est trouvé, vivement Noël !"
-      : `${done} sur ${all.length}, il en reste ${all.length - done}`;
+      : `${done} sur ${all.length} ${done > 1 ? "sont trouvés" : "est trouvé"}`;
   if ($("progress-text").textContent !== text) $("progress-text").textContent = text;
   $("progress").max = all.length;
   $("progress").value = done;
   $("me").hidden = !me;
-  $("me").textContent = me;
+  $("me").innerHTML = me ? bubble(me) + "<span>Ma liste</span>" : "";
 }
 
 function toast(text) {
@@ -175,13 +185,51 @@ $("who-form").addEventListener("submit", (event) => {
 document.querySelectorAll("[data-close]").forEach((button) =>
   button.addEventListener("click", () => button.closest("dialog").close("")),
 );
-$("me").addEventListener("click", () => ensureName(true));
+function openMine() {
+  const emojis = new Map(sections.flatMap(itemsOf).map(([id, emoji, label]) => [id, { emoji, label }]));
+  const rows = state.bringing.filter((row) => isMe(row.name) && emojis.has(row.item));
+  $("mine-list").innerHTML = rows.length
+    ? "<ul>" +
+      rows
+        .map(({ item, note }) => {
+          const { emoji, label } = emojis.get(item);
+          return `<li><span class="emoji" aria-hidden="true">${emoji}</span><label>${esc(label)}
+            <input data-note="${esc(item)}" maxlength="40" value="${esc(note || "")}" placeholder="Combien ? (facultatif)" autocomplete="off" enterkeyhint="done" /></label></li>`;
+        })
+        .join("") +
+      "</ul>"
+    : "<p>Tu n’as encore rien choisi. Touche un plat dans la liste.</p>";
+  $("change-name").textContent = "Je ne suis pas " + me;
+  $("mine").showModal();
+  $("mine").focus();
+}
+$("me").addEventListener("click", openMine);
+$("mine-list").addEventListener("change", (event) => {
+  const { note } = event.target.dataset;
+  if (note) send("note", { item: note, name: me, note: event.target.value });
+});
+$("change-name").addEventListener("click", () => {
+  $("mine").close();
+  ensureName(true);
+});
+$("share").addEventListener("click", async () => {
+  const data = { title: "Noël à Monnac", text: "On se répartit le repas de Noël ?", url: location.origin };
+  try {
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share(data);
+    else {
+      await navigator.clipboard.writeText(location.origin);
+      toast("Lien copié, colle-le dans un message.");
+    }
+  } catch (error) {
+    if (error.name !== "AbortError") toast("L’adresse est : " + location.origin);
+  }
+});
 
 $("sections").addEventListener("click", async (event) => {
   const button = event.target.closest("button");
   if (!button) return;
   const { item, add } = button.dataset;
-  const label = item && button.querySelector(".what").firstChild.textContent;
+  const label = item && button.querySelector(".label").textContent;
   if (!(await ensureName())) return;
   if (add) {
     const section = sections.find(({ id }) => id === add);
@@ -190,12 +238,13 @@ $("sections").addEventListener("click", async (event) => {
     $("add-label").value = "";
     return $("add").showModal();
   }
-  const on = !namesFor(item).some(isMe);
+  const on = !rowsFor(item).some((row) => isMe(row.name));
   // Show the change at once; the server's answer then confirms it.
   state.bringing = on
-    ? [...state.bringing, { item, name: me }]
+    ? [...state.bringing, { item, name: me, note: "" }]
     : state.bringing.filter((row) => row.item !== item || !isMe(row.name));
   render();
+  if (on) celebrate(item);
   toast(on ? "Merci " + me + " ! Tu apportes : " + label : "Retiré : " + label);
   send("toggle", { item, name: me, on });
 });
@@ -211,6 +260,106 @@ $("add-form").addEventListener("submit", (event) => {
 $("jump").innerHTML = sections
   .map(({ id, short }) => `<a href="#${id}">${short}</a>`)
   .join("");
+
+// Highlight the meal being read.
+let current = "";
+function followScroll() {
+  const reached = sections.filter(({ id }) => $(id).getBoundingClientRect().top < 160);
+  const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+  // Two columns show several meals at once, so nothing is singled out there.
+  const id = innerWidth >= 860 ? "" : atEnd && reached.length ? sections.at(-1).id : reached.at(-1)?.id || "";
+  if (id === current) return;
+  current = id;
+  for (const link of $("jump").children) {
+    const on = link.hash === "#" + id;
+    link.toggleAttribute("aria-current", on);
+    if (on)
+      $("jump").scrollTo({ left: link.offsetLeft - (innerWidth - link.offsetWidth) / 2, behavior: "smooth" });
+  }
+}
+addEventListener("scroll", followScroll, { passive: true });
+addEventListener("resize", followScroll);
+
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+function celebrate(item) {
+  if (calm.matches) return;
+  const line = document.querySelector(`[data-item="${CSS.escape(item)}"]`);
+  line.querySelector(".emoji").animate(
+    [{ scale: 1 }, { scale: 1.6, rotate: "-12deg" }, { scale: 0.95, rotate: "6deg" }, { scale: 1 }],
+    { duration: 520, easing: "ease-out" },
+  );
+  const box = line.querySelector(".tap").getBoundingClientRect();
+  for (let i = 0; i < 12; i++) {
+    const bit = document.createElement("i");
+    bit.className = "bit";
+    bit.style.cssText = `left:${box.left + box.width / 2}px;top:${box.top + box.height / 2}px;background:${colors[i % colors.length]}`;
+    document.body.append(bit);
+    const angle = (i / 12) * 6.28;
+    const reach = 34 + Math.random() * 30;
+    bit.animate(
+      [
+        { translate: "0 0", opacity: 1 },
+        { translate: `${Math.cos(angle) * reach}px ${Math.sin(angle) * reach + 14}px`, opacity: 0 },
+      ],
+      { duration: 650, easing: "cubic-bezier(.1,.7,.3,1)" },
+    ).onfinish = () => bit.remove();
+  }
+}
+
+// A few snowflakes over the photo, only while it is visible.
+{
+  const canvas = $("snow");
+  const context = canvas.getContext("2d");
+  let flakes = [];
+  let frame = 0;
+  let last = 0;
+  new ResizeObserver(() => {
+    const { clientWidth, clientHeight } = canvas;
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = clientWidth * ratio;
+    canvas.height = clientHeight * ratio;
+    context.scale(ratio, ratio);
+    flakes = Array.from({ length: Math.min(70, Math.round(clientWidth / 9)) }, () => ({
+      x: Math.random() * clientWidth,
+      y: Math.random() * clientHeight,
+      r: 0.8 + Math.random() * 2,
+      p: Math.random() * 6.28,
+    }));
+  }).observe(canvas);
+  const draw = (now) => {
+    const step = Math.max(0, Math.min(now - last, 50)) / 1000;
+    last = now;
+    const { clientWidth, clientHeight } = canvas;
+    context.clearRect(0, 0, clientWidth, clientHeight);
+    context.fillStyle = "#fff";
+    for (const flake of flakes) {
+      flake.y += flake.r * 15 * step;
+      flake.x += Math.sin(now / 2000 + flake.p) * 8 * step;
+      if (flake.y > clientHeight) {
+        flake.y = -4;
+        flake.x = Math.random() * clientWidth;
+      }
+      context.globalAlpha = 0.35 + flake.r * 0.18;
+      context.beginPath();
+      context.arc(flake.x, flake.y, flake.r, 0, 6.29);
+      context.fill();
+    }
+    frame = requestAnimationFrame(draw);
+  };
+  let visible = false;
+  const update = () => {
+    cancelAnimationFrame(frame);
+    if (visible && !calm.matches) {
+      last = performance.now();
+      frame = requestAnimationFrame(draw);
+    }
+  };
+  new IntersectionObserver((entries) => {
+    visible = entries.at(-1).isIntersecting;
+    update();
+  }).observe(canvas);
+  calm.addEventListener("change", update);
+}
 
 function sleeps() {
   const now = new Date();

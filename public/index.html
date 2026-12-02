@@ -15,7 +15,8 @@
   <body>
     <header class="hero">
       <img src="/monnac-hiver.jpg" alt="La campagne de Monnac sous la neige" fetchpriority="high" />
-      <button type="button" id="me" class="me" hidden></button>
+      <canvas id="snow" aria-hidden="true"></canvas>
+      <button type="button" id="me" class="me" aria-haspopup="dialog" hidden></button>
       <div class="hero-text">
         <p id="sleeps"></p>
         <h1>Noël à Monnac</h1>
@@ -33,6 +34,10 @@
         Pas de connexion. La liste se mettra à jour toute seule.
       </p>
       <div id="sections"></div>
+      <div class="share">
+        <p>Tout le monde a vu la liste ?</p>
+        <button type="button" id="share">Envoyer le lien à la famille</button>
+      </div>
     </main>
 
     <dialog id="who" aria-labelledby="who-title">
@@ -45,6 +50,15 @@
           <button type="submit">C’est moi</button>
         </div>
         <button type="button" class="quiet" data-close>Annuler</button>
+      </form>
+    </dialog>
+
+    <dialog id="mine" aria-labelledby="mine-title">
+      <form method="dialog">
+        <h2 id="mine-title">Ma liste</h2>
+        <div id="mine-list"></div>
+        <button class="main">Fermer</button>
+        <button type="button" class="quiet" id="change-name"></button>
       </form>
     </dialog>
 

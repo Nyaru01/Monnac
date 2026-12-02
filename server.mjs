@@ -13,7 +13,8 @@ db.exec(`
   PRAGMA journal_mode = WAL;
   CREATE TABLE IF NOT EXISTS extras (id TEXT PRIMARY KEY, section TEXT NOT NULL, label TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS bringing (
-    item TEXT NOT NULL, person TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY (item, person)
+    item TEXT NOT NULL, person TEXT NOT NULL, name TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '', PRIMARY KEY (item, person)
   );
 `);
 
@@ -21,6 +22,9 @@ const keyOf = (name) => name.normalize("NFC").toLocaleLowerCase("fr-FR");
 const addPerson = db.prepare(
   "INSERT INTO bringing (item, person, name) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
 );
+// Lists created before notes existed.
+if (!db.prepare("PRAGMA table_info(bringing)").all().some((column) => column.name === "note"))
+  db.exec("ALTER TABLE bringing ADD COLUMN note TEXT NOT NULL DEFAULT ''");
 // Seed once: user_version remembers it even if the promise is withdrawn later.
 if (db.prepare("PRAGMA user_version").get().user_version === 0) {
   for (const [item, name] of promised) addPerson.run(item, keyOf(name), name);
@@ -34,7 +38,7 @@ const count = (table) => db.prepare(`SELECT count(*) AS n FROM ${table}`).get().
 function state() {
   return {
     extras: db.prepare("SELECT id, section, label FROM extras ORDER BY rowid").all(),
-    bringing: db.prepare("SELECT item, name FROM bringing ORDER BY rowid").all(),
+    bringing: db.prepare("SELECT item, name, note FROM bringing ORDER BY rowid").all(),
   };
 }
 
@@ -64,6 +68,16 @@ const actions = {
     db.prepare(
       "DELETE FROM extras WHERE id = ? AND NOT EXISTS (SELECT 1 FROM bringing WHERE item = extras.id)",
     ).run(item);
+  },
+  "/api/note"({ item, name, note }) {
+    const text = clean(note, 40);
+    if (note && typeof note === "string" && note.trim() && !text)
+      throw new Refusal("40 lettres maximum pour la précision.");
+    db.prepare("UPDATE bringing SET note = ? WHERE item = ? AND person = ?").run(
+      text,
+      String(item),
+      keyOf(clean(name, 24)),
+    );
   },
   "/api/add"({ section, label, name }) {
     const text = clean(label, 60);
