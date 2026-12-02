@@ -1,3 +1,4 @@
+import { picture } from "./food.js";
 import { sections } from "./menus.js";
 
 const $ = (id) => document.getElementById(id);
@@ -45,13 +46,13 @@ function people(rows) {
   return `<span class="person"><span class="pile">${ordered.slice(0, 3).map(({ name }) => bubble(name)).join("")}</span>${esc(shown(ordered[0].name))} et ${others} autres</span>`;
 }
 
-function line([id, emoji, label]) {
+function line([id, label]) {
   const rows = rowsFor(id);
   const mine = rows.some((row) => isMe(row.name));
   const there = isThere(id);
   return `<li><button type="button" class="line${mine ? " mine" : there ? " there" : rows.length ? " taken" : ""}"
       data-item="${esc(id)}" aria-pressed="${mine || there}" ${loaded ? "" : "disabled"}>
-    <span class="emoji" aria-hidden="true">${emoji}</span>
+    <span class="food">${picture(id)}</span>
     <span class="what"><span class="label">${esc(label)}</span>${rows.length || there ? `<span class="people">${there ? '<span class="person">On l’a déjà</span>' : ""}${people(rows)}</span>` : ""}</span>
     <span class="tap" aria-hidden="true"></span><span class="hidden">${mine ? "Tu l’apportes, touche pour annuler" : there ? "Touche pour annuler" : rows.length ? "Choisir" : "Personne pour l’instant, choisir"}</span>
   </button></li>`;
@@ -62,7 +63,7 @@ function itemsOf(section) {
     ...section.items,
     ...state.extras
       .filter((extra) => extra.section === section.id)
-      .map((extra) => [extra.id, "🎁", extra.label]),
+      .map((extra) => [extra.id, extra.label]),
   ];
 }
 
@@ -130,7 +131,7 @@ function renderFamily() {
   if (html !== paintedFamily) $("family").innerHTML = paintedFamily = html;
   $("family").hidden = !loaded || !lists.length;
 }
-const labels = () => new Map(sections.flatMap(itemsOf).map(([id, emoji, label]) => [id, { emoji, label }]));
+const labels = () => new Map(sections.flatMap(itemsOf).map(([id, label]) => [id, { label }]));
 $("family").addEventListener("click", () => {
   const known = labels();
   $("mine-title").textContent = "Qui apporte quoi";
@@ -261,8 +262,8 @@ function openMine() {
     ? "<ul>" +
       rows
         .map(({ item, note }) => {
-          const { emoji, label } = known.get(item);
-          return `<li><span class="emoji" aria-hidden="true">${emoji}</span><label>${esc(label)}
+          const { label } = known.get(item);
+          return `<li><span class="food">${picture(item)}</span><label>${esc(label)}
             <input data-note="${esc(item)}" maxlength="40" value="${esc(note || "")}" placeholder="Combien ? (facultatif)" autocomplete="off" enterkeyhint="done" /></label></li>`;
         })
         .join("") +
@@ -379,7 +380,7 @@ $("add-form").addEventListener("submit", (event) => {
 $("jump").innerHTML = sections
   .map(({ id, short, title, when }) => {
     const [top, bottom] = short.split("|");
-    return `<a href="#${id}" aria-label="${title}, ${when}"><b>${top}</b>${bottom}</a>`;
+    return `<a href="#${id}" aria-label="${title}, ${when}"><b>${Number(top) ? top : picture(top)}</b>${bottom}</a>`;
   })
   .join("");
 
@@ -405,7 +406,7 @@ function celebrate(item) {
   if (calm.matches) return;
   const line = document.querySelector(`[data-item="${CSS.escape(item)}"]`);
   if (!line) return;
-  line.querySelector(".emoji").animate(
+  line.querySelector(".food").animate(
     [{ scale: 1 }, { scale: 1.6, rotate: "-12deg" }, { scale: 0.95, rotate: "6deg" }, { scale: 1 }],
     { duration: 520, easing: "ease-out" },
   );
