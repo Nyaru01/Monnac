@@ -105,7 +105,7 @@ void main() {
   // Mist sliding over the fields.
   float band = smoothstep(.66, .78, uv.y) * (1. - smoothstep(.9, 1., uv.y) * .4);
   float mist = smoothstep(.4, .8, fbm(vec2(uv.x * 4.5 - time * .025, uv.y * 11. + time * .01)));
-  col = mix(col, mix(vec3(.93, .95, .98), vec3(.35, .43, .6), night), band * mist * .42);
+  col = mix(col, mix(vec3(.93, .95, .98), vec3(.2, .27, .45), night), band * mist * .42);
 
   float snow = flakes(p, 34., 1.5, 20., 1.) * .6
              + flakes(p + tilt * 6., 58., 2.4, 34., 2.) * .85
@@ -139,7 +139,9 @@ function lightNow() {
 }
 
 function tintPage() {
-  document.body.style.setProperty("--night", lightNow().night.toFixed(2));
+  const dark = lightNow().night > 0.5;
+  document.body.classList.toggle("dark", dark);
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#0f1a38" : "#3c5078";
 }
 tintPage();
 setInterval(tintPage, 60000);
@@ -223,7 +225,8 @@ export function startLandscape(hero, image, sun) {
     const frameBox = hero.getBoundingClientRect();
     const box = sun.getBoundingClientRect();
     sunAt = [box.left - frameBox.left + box.width / 2, box.top - frameBox.top + box.height / 2, box.width * 0.31];
-    if (calm.matches) paint(20000);
+    // Resizing clears the canvas: never leave it black until the next frame.
+    paint(calm.matches ? 20000 : performance.now());
   }
 
   repaint = () => {

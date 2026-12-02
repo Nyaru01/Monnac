@@ -196,12 +196,14 @@ export const moments = {
     shape("M46 12a28 28 0 1 0 22 42A24 24 0 0 1 46 12Z", "#f7cf7a") + star(58, 22, 9) + star(70, 38, 6) + star(52, 40, 5) + star(16, 14, 6),
   "25-midi": rays + dot(40, 40, 19, "#f8bd5b") + dot(35, 35, 11, "#fbd48a"),
   "25-soir":
-    shape("M0 66C18 48 30 46 42 54S66 62 80 48V80H0Z", "#cfc6ea") + dot(48, 34, 19, "#f3a27d") + shape("M0 70C20 56 34 56 46 62S68 66 80 58V80H0Z", "#e3ddf4") + star(16, 20, 6) + star(26, 36, 4),
+    dot(40, 44, 30, "#ffffff1c") + dot(40, 44, 22, "#ffd9a8") + star(34, -6, 6) + star(54, -16, 4) + star(78, 0, 5),
   "26-midi":
     dot(52, 28, 17, "#f8c562") + oval(26, 50, 17, 11, "#fff") + oval(44, 52, 20, 13, "#fff") + oval(34, 44, 13, 12, "#fff") + oval(58, 56, 13, 9, "#fff"),
   boissons:
     `<g transform="translate(3 14) rotate(-14 24 24)">${wineGlass("#e9b04c", "#f6d58e")}</g><g transform="translate(30 14) rotate(14 24 24)">${wineGlass("#c23a55", "#dd7387")}</g>` + star(40, 10, 8),
   matin:
-    dot(40, 48, 20, "#f9b45f") + line("M40 14v8M14 24l6 6M66 24l-6 6M6 48h8M74 48h-8", "#f7a648", 4.5) + shape("M0 58C16 46 30 50 42 56S66 60 80 52V80H0Z", "#d3ebe4") + shape("M0 66C20 58 34 60 48 64S70 66 80 62V80H0Z", "#e6f5f0"),
+    dot(40, 46, 32, "#ffffff26") + dot(40, 46, 22, "#fff0c8") + line("M40 4v8M11 17l6 6M69 17l-6 6M-2 46h8M74 46h8", "#ffe9bd", 4),
 };
-export const moment = (id) => `<svg class="moment" viewBox="0 0 80 80" aria-hidden="true">${moments[id]}</svg>`;
+export const moment = (id) => `<svg class="moment${["25-soir", "matin"].includes(id) ? " low" : ""}" viewBox="0 0 80 80" aria-hidden="true">${moments[id]}</svg>`;
+// The snow drift that closes each scene.
+export const drift = `<svg class="drift" viewBox="0 0 400 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26C60 4 130 2 205 16S340 34 400 12V46H0Z" fill="currentColor" opacity=".45"/><path d="M0 40C70 20 140 16 220 26S350 44 400 28V46H0Z" fill="currentColor"/></svg>`;

@@ -68,7 +68,7 @@ export const sections = [
     id: "matin",
     when: "Tous les matins",
     short: "cafe|matin",
-    title: "Au petit-déjeuner",
+    title: "Au réveil",
     items: [
       ["pain-frais", "Pain frais"],
       ["viennoiseries", "Viennoiseries"],

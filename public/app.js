@@ -1,4 +1,4 @@
-import { moment, picture } from "./food.js";
+import { drift, moment, picture } from "./food.js";
 import { sections } from "./menus.js";
 
 const $ = (id) => document.getElementById(id);
@@ -125,7 +125,7 @@ function render() {
       const left = items.filter(([id]) => !isFound(id)).length;
       const tally = !loaded ? "" : left ? (left > 1 ? "Il manque " + left + " choses" : "Il manque une chose") : "Tout est trouvé ✓";
       return `<section id="${section.id}" aria-labelledby="t-${section.id}">
-      <header>${moment(section.id)}<p class="when">${section.when}</p>
+      <header>${moment(section.id)}${drift}<p class="when">${section.when}</p>
       <h2 id="t-${section.id}">${section.title}</h2><p class="tally${left ? "" : " full"}">${tally}</p></header>
       ${onlyLeft && !left ? "<p class=\"all-found\">Tout est trouvé pour ce repas.</p>" : `<ul>${items.filter(([id]) => !onlyLeft || !isFound(id)).map(line).join("")}</ul>`}
       <button type="button" class="more" data-add="${section.id}" ${loaded ? "" : "disabled"}>+ Ajouter autre chose</button>
