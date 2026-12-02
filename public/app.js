@@ -688,7 +688,7 @@ function celebrate(item) {
       lightWindows = setProgress;
       render();
       await image.decode();
-      startLandscape(hero, image, $("sleeps"));
+      startLandscape(hero, image, $("orb"), $("sleeps"));
     })
     .catch(() => {});
 }
@@ -705,8 +705,30 @@ function sleeps() {
         ? ["🎄", "on y est !"]
         : ["👋", "à bientôt"];
   const html = `<b>${big}</b>${small}`;
-  if ($("sleeps").innerHTML !== html) $("sleeps").innerHTML = html;
+  if ($("sleeps-count").innerHTML !== html) {
+    $("sleeps-count").innerHTML = html;
+    $("sleeps").setAttribute("aria-label", nights > 0 ? big + " " + small + " avant le réveillon" : small);
+  }
 }
+
+// Pushing the bauble makes it swing hard and lets a few z escape.
+$("sleeps").addEventListener("click", () => {
+  if (calm.matches) return;
+  $("sleeps").animate(
+    [24, -19, 14, -10, 7, -4, 2, 0].reduce((frames, angle) => [...frames, { rotate: angle + "deg" }], [{ rotate: "0deg" }]),
+    { duration: 2600, easing: "ease-in-out" },
+  );
+  $("sleeps-count").animate([{ transform: "rotateY(0)" }, { transform: "rotateY(720deg)" }], { duration: 1300, easing: "cubic-bezier(.2,.7,.2,1)" });
+  for (const [i, zed] of $("sleeps").querySelectorAll(".zed").entries())
+    zed.animate(
+      [
+        { opacity: 0, translate: "0 0", scale: 0.6 },
+        { opacity: 1, offset: 0.25 },
+        { opacity: 0, translate: `${6 + i * 8}px ${-70 - i * 16}px`, scale: 2.2 },
+      ],
+      { duration: 1700, delay: i * 220, easing: "ease-out" },
+    );
+});
 
 // String lights: three swags, hung again whenever the width changes.
 function hangLights() {

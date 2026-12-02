@@ -191,7 +191,7 @@ function tintPage() {
 tintPage();
 setInterval(tintPage, 60000);
 
-export function startLandscape(hero, image, sun) {
+export function startLandscape(hero, image, sun, bell) {
   const canvas = document.createElement("canvas");
   canvas.className = "landscape";
   canvas.setAttribute("aria-hidden", "true");
@@ -287,12 +287,10 @@ export function startLandscape(hero, image, sun) {
     canvas.height = Math.max(1, Math.round(hero.clientHeight * pixel));
     const frameBox = hero.getBoundingClientRect();
     const box = sun.getBoundingClientRect();
-    // By night the count sits under the moon, which moves up to make room.
-    const night = document.body.classList.contains("dark");
     sunAt = [
       box.left - frameBox.left + box.width / 2,
-      box.top - frameBox.top + box.height * (night ? 0.39 : 0.5),
-      box.width * (night ? 0.27 : 0.31),
+      box.top - frameBox.top + box.height / 2,
+      box.width * 0.47,
     ];
     // Resizing clears the canvas: never leave it black until the next frame.
     paint(calm.matches ? 20000 : performance.now());
@@ -301,8 +299,8 @@ export function startLandscape(hero, image, sun) {
   repaint = () => {
     if (calm.matches && canvas.width > 1) paint(20000);
   };
-  // A touch on the sun or the moon raises a gust of wind.
-  sun.addEventListener("click", () => (gust = 4));
+  // Pushing the bauble raises a gust of wind.
+  bell.addEventListener("click", () => (gust = 4));
   image.after(canvas);
   hero.classList.add("alive");
   afterTint = resize;
