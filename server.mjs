@@ -20,7 +20,9 @@ db.exec(`
   );
 `);
 
-const keyOf = (name) => name.normalize("NFC").toLocaleLowerCase("fr-FR");
+// Vero, VERO and Véro are the same person.
+const keyOf = (name) =>
+  name.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr-FR");
 const addPerson = db.prepare(
   "INSERT INTO bringing (item, person, name) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
 );

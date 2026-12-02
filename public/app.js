@@ -2,7 +2,9 @@ import { drift, moment, picture } from "./food.js";
 import { sections } from "./menus.js";
 
 const $ = (id) => document.getElementById(id);
-const keyOf = (name) => name.normalize("NFC").toLocaleLowerCase("fr-FR");
+// Vero, VERO and Véro are the same person.
+const keyOf = (name) =>
+  name.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr-FR");
 const escapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
 const esc = (text) => String(text).replace(/[&<>"]/g, (c) => escapes[c]);
 
@@ -362,13 +364,17 @@ async function ensureName(force) {
   $("who").returnValue = "";
   const name = await askName();
   if (!name) return false;
-  me = name;
+  // Keep the spelling already in the list.
+  const known = state.bringing.filter((row) => keyOf(row.name) === keyOf(name));
+  me = known[0]?.name || name;
   try {
-    localStorage.setItem("prenom", name);
+    localStorage.setItem("prenom", me);
   } catch {
     // Nothing else to do: the name lasts until the page is closed.
   }
   render();
+  if (known.length)
+    toast("Te voilà, " + me + ". Tu apportes déjà " + known.length + (known.length > 1 ? " choses." : " chose."));
   return true;
 }
 
