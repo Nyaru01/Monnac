@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join } from "node:path";
@@ -107,10 +107,11 @@ const files = [
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png",
 ];
 const assets = new Map(
-  files.map((file) => [
-    "/" + file,
-    { type: types[extname(file)], body: readFileSync(new URL("public/" + file, import.meta.url)) },
-  ]),
+  files.map((file) => {
+    const body = readFileSync(new URL("public/" + file, import.meta.url));
+    const tag = '"' + createHash("sha256").update(body).digest("hex").slice(0, 20) + '"';
+    return ["/" + file, { type: types[extname(file)], body, tag }];
+  }),
 );
 assets.set("/", assets.get("/index.html"));
 
@@ -129,7 +130,19 @@ const server = createServer(async (request, response) => {
     if (request.method === "GET" || request.method === "HEAD") {
       if (path === "/api/state") return json(200, state());
       const asset = assets.get(path);
-      return asset ? send(200, asset.body, asset.type) : json(404, { message: "Page introuvable." });
+      if (!asset) return json(404, { message: "Page introuvable." });
+      if (asset.type.startsWith("text/html")) {
+        // Message apps need absolute addresses to show a preview of the link.
+        const host = /^[\w.:-]+$/.test(request.headers.host || "") ? request.headers.host : "localhost";
+        const scheme = request.headers["x-forwarded-proto"] === "https" ? "https" : "http";
+        return send(200, asset.body.toString().replaceAll("__ORIGIN__", scheme + "://" + host), asset.type);
+      }
+      response.setHeader("ETag", asset.tag);
+      if (request.headers["if-none-match"] === asset.tag) {
+        response.writeHead(304, { "Cache-Control": "no-cache" });
+        return response.end();
+      }
+      return send(200, asset.body, asset.type);
     }
     const action = Object.hasOwn(actions, path) && request.method === "POST" && actions[path];
     if (!action) return json(404, { message: "Action inconnue." });

@@ -6,6 +6,12 @@
     <meta name="theme-color" content="#5d6f8c" />
     <title>Noël à Monnac</title>
     <meta name="description" content="Les menus de Noël à Monnac, et qui apporte quoi." />
+    <meta property="og:title" content="Noël à Monnac" />
+    <meta property="og:description" content="Les menus, et qui apporte quoi. Choisis ce que tu apportes !" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="__ORIGIN__/" />
+    <meta property="og:image" content="__ORIGIN__/monnac-hiver.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -28,6 +34,8 @@
         <p class="lead">Touche ce que tu veux apporter.</p>
         <p id="progress-text" aria-live="polite"></p>
         <progress id="progress" value="0" max="1" aria-labelledby="progress-text"></progress>
+        <div id="family" class="family" role="group" aria-label="Voir la liste de quelqu’un"></div>
+        <button type="button" id="only-left" class="only-left" aria-pressed="false" hidden>Voir seulement ce qui reste</button>
       </div>
       <nav id="jump" aria-label="Aller à un repas"></nav>
       <p id="offline" class="offline" role="status" hidden>
@@ -57,7 +65,7 @@
       <form method="dialog">
         <h2 id="mine-title">Ma liste</h2>
         <div id="mine-list"></div>
-        <button class="main">Fermer</button>
+        <button class="main">D’accord</button>
         <button type="button" class="quiet" id="change-name"></button>
       </form>
     </dialog>
@@ -75,6 +83,6 @@
       </form>
     </dialog>
 
-    <p id="toast" class="toast" role="status" hidden></p>
+    <div id="toast" class="toast" role="status" hidden><span></span><button type="button">Annuler</button></div>
   </body>
 </html>

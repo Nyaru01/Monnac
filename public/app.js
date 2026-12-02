@@ -56,6 +56,7 @@ function itemsOf(section) {
   ];
 }
 
+let onlyLeft = false;
 let painted = "";
 function render() {
   const html = sections
@@ -66,7 +67,7 @@ function render() {
       return `<section id="${section.id}" aria-labelledby="t-${section.id}">
       <p class="when">${section.when}<span class="tally${left ? "" : " full"}">${tally}</span></p>
       <h2 id="t-${section.id}">${section.title}</h2>
-      <ul>${items.map(line).join("")}</ul>
+      ${onlyLeft && !left ? "<p class=\"all-found\">Tout est trouvé pour ce repas.</p>" : `<ul>${items.filter(([id]) => !onlyLeft || !rowsFor(id).length).map(line).join("")}</ul>`}
       <button type="button" class="more" data-add="${section.id}" ${loaded ? "" : "disabled"}>+ Ajouter autre chose</button>
     </section>`;
     })
@@ -89,15 +90,51 @@ function render() {
   if ($("progress-text").textContent !== text) $("progress-text").textContent = text;
   $("progress").max = all.length;
   $("progress").value = done;
+  renderFamily();
+  $("only-left").hidden = !loaded || (!onlyLeft && (!done || done === all.length));
+  $("only-left").setAttribute("aria-pressed", onlyLeft);
+  $("only-left").textContent = onlyLeft ? "Voir toute la liste" : "Voir seulement ce qui reste";
   $("me").hidden = !me;
   $("me").innerHTML = me ? bubble(me) + "<span>Ma liste</span>" : "";
 }
 
-function toast(text) {
-  $("toast").textContent = text;
-  $("toast").hidden = false;
+let paintedFamily = "";
+function renderFamily() {
+  const counts = new Map();
+  for (const { name } of state.bringing) {
+    const entry = counts.get(keyOf(name)) || { name, total: 0 };
+    entry.total++;
+    counts.set(keyOf(name), entry);
+  }
+  const html = [...counts.values()]
+    .sort((a, b) => a.name.localeCompare(b.name, "fr"))
+    .map(
+      ({ name, total }) =>
+        `<button type="button" data-person="${esc(name)}">${bubble(name)}<span>${isMe(name) ? "Toi" : esc(name)}</span><b>${total}</b></button>`,
+    )
+    .join("");
+  if (html !== paintedFamily) $("family").innerHTML = paintedFamily = html;
+}
+$("family").addEventListener("click", (event) => {
+  const name = event.target.closest("button")?.dataset.person;
+  if (name) openList(name);
+});
+$("only-left").addEventListener("click", () => {
+  onlyLeft = !onlyLeft;
+  render();
+});
+
+function toast(text, undo) {
+  const box = $("toast");
+  box.firstElementChild.textContent = text;
+  box.lastElementChild.hidden = !undo;
+  box.lastElementChild.onclick = () => {
+    box.hidden = true;
+    undo();
+  };
+  box.hidden = false;
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => ($("toast").hidden = true), 3500);
+  toast.timer = setTimeout(() => (box.hidden = true), undo ? 6000 : 3500);
 }
 
 async function call(path, data) {
@@ -185,25 +222,30 @@ $("who-form").addEventListener("submit", (event) => {
 document.querySelectorAll("[data-close]").forEach((button) =>
   button.addEventListener("click", () => button.closest("dialog").close("")),
 );
-function openMine() {
+function openList(person) {
+  const own = isMe(person);
   const emojis = new Map(sections.flatMap(itemsOf).map(([id, emoji, label]) => [id, { emoji, label }]));
-  const rows = state.bringing.filter((row) => isMe(row.name) && emojis.has(row.item));
+  const rows = state.bringing.filter((row) => keyOf(row.name) === keyOf(person) && emojis.has(row.item));
   $("mine-list").innerHTML = rows.length
     ? "<ul>" +
       rows
         .map(({ item, note }) => {
           const { emoji, label } = emojis.get(item);
+          if (!own)
+            return `<li><span class="emoji" aria-hidden="true">${emoji}</span><span>${esc(label)}${note ? "<small>" + esc(note) + "</small>" : ""}</span></li>`;
           return `<li><span class="emoji" aria-hidden="true">${emoji}</span><label>${esc(label)}
             <input data-note="${esc(item)}" maxlength="40" value="${esc(note || "")}" placeholder="Combien ? (facultatif)" autocomplete="off" enterkeyhint="done" /></label></li>`;
         })
         .join("") +
       "</ul>"
     : "<p>Tu n’as encore rien choisi. Touche un plat dans la liste.</p>";
+  $("mine-title").textContent = own ? "Ma liste" : person + " apporte";
+  $("change-name").hidden = !own;
   $("change-name").textContent = "Je ne suis pas " + me;
   $("mine").showModal();
   $("mine").focus();
 }
-$("me").addEventListener("click", openMine);
+$("me").addEventListener("click", () => openList(me));
 $("mine-list").addEventListener("change", (event) => {
   const { note } = event.target.dataset;
   if (note) send("note", { item: note, name: me, note: event.target.value });
@@ -238,16 +280,26 @@ $("sections").addEventListener("click", async (event) => {
     $("add-label").value = "";
     return $("add").showModal();
   }
-  const on = !rowsFor(item).some((row) => isMe(row.name));
+  setBringing(item, label, !rowsFor(item).some((row) => isMe(row.name)));
+});
+
+function setBringing(item, label, on, undone) {
   // Show the change at once; the server's answer then confirms it.
   state.bringing = on
     ? [...state.bringing, { item, name: me, note: "" }]
     : state.bringing.filter((row) => row.item !== item || !isMe(row.name));
   render();
   if (on) celebrate(item);
-  toast(on ? "Merci " + me + " ! Tu apportes : " + label : "Retiré : " + label);
+  const fixed = sections.some((section) => section.items.some(([id]) => id === item));
+  // Removing an added line deletes it, so only fixed lines can be taken back.
+  if (undone) toast("C’est annulé.");
+  else
+    toast(
+      on ? "Merci " + me + " ! Tu apportes : " + label : "Retiré : " + label,
+      (on || fixed) && (() => setBringing(item, label, !on, true)),
+    );
   send("toggle", { item, name: me, on });
-});
+}
 
 $("add-form").addEventListener("submit", (event) => {
   event.preventDefault();
@@ -284,6 +336,7 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)");
 function celebrate(item) {
   if (calm.matches) return;
   const line = document.querySelector(`[data-item="${CSS.escape(item)}"]`);
+  if (!line) return;
   line.querySelector(".emoji").animate(
     [{ scale: 1 }, { scale: 1.6, rotate: "-12deg" }, { scale: 0.95, rotate: "6deg" }, { scale: 1 }],
     { duration: 520, easing: "ease-out" },

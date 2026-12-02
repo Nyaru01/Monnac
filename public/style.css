@@ -57,7 +57,7 @@ button:disabled { cursor: default; }
   inset: 0 0 -1px;
   z-index: -1;
   background:
-    linear-gradient(0deg, var(--snow) 0, #edf1f700 24%),
+    linear-gradient(0deg, var(--snow) 2%, #edf1f700 24%),
     linear-gradient(180deg, #22304aa6 0, #22304a8c 45%, #22304a00 72%);
 }
 .hero-text {
@@ -105,6 +105,15 @@ progress { width: min(100%, 340px); height: 10px; border: 0; border-radius: 9px;
 progress::-webkit-progress-bar { background: #d5deea; }
 progress::-webkit-progress-value { border-radius: 9px; background: var(--pine); transition: width 0.4s; }
 progress::-moz-progress-bar { border-radius: 9px; background: var(--pine); }
+
+.family { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1rem; }
+.family:empty { display: none; }
+.family button { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 46px; padding: 0.25rem 1rem 0.25rem 0.4rem; border-radius: 99px; background: #fff; font-weight: 600; }
+.family button:hover { background: #f5f8fc; }
+.family .bubble { width: 34px; height: 34px; font-size: 0.98rem; }
+.family b { color: var(--soft); font-weight: 600; font-variant-numeric: tabular-nums; }
+.only-left { min-height: 46px; margin-top: 0.3rem; padding: 0 1rem; color: var(--clem); font-weight: 650; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.3em; }
+.all-found { padding: 0.4rem 0.9rem 1rem; color: var(--pine); font-weight: 600; }
 
 #jump {
   position: sticky;
@@ -229,6 +238,9 @@ dialog:focus { outline: none; }
 }
 
 .toast {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem 1rem;
   position: fixed;
   z-index: 5;
   bottom: max(1.2rem, env(safe-area-inset-bottom));
@@ -236,13 +248,17 @@ dialog:focus { outline: none; }
   translate: -50%;
   width: max-content;
   max-width: calc(100% - 2rem);
-  padding: 0.9rem 1.4rem;
+  min-height: 56px;
+  padding: 0.35rem 1.4rem;
   border-radius: 20px;
   background: var(--ink);
   color: #fff;
   font-weight: 600;
   text-align: center;
 }
+.toast button { min-height: 44px; padding: 0 0.3rem; color: #ffc59f; font-weight: 700; }
+#mine-list li > span:last-child { padding-top: 0.2rem; font-weight: 600; }
+#mine-list small { display: block; color: var(--soft); font-size: 0.95rem; font-weight: 500; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { transition: none !important; }
