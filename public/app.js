@@ -21,14 +21,62 @@ const isThere = (item) => state.already.includes(item);
 const isFound = (item) => isThere(item) || rowsFor(item).length > 0;
 const isMe = (name) => me && keyOf(name) === keyOf(me);
 
-const colors = ["#b8440f", "#17664f", "#2c5ca8", "#8a3a7a", "#855600", "#b03052", "#3d6b1f", "#56489e"];
-function colorFor(name) {
-  let sum = 0;
-  for (const letter of keyOf(name)) sum = (sum * 31 + letter.codePointAt(0)) % 9973;
-  return colors[sum % colors.length];
+const colors = [
+  "#b8440f", "#17664f", "#2c5ca8", "#8a3a7a", "#855600", "#b03052",
+  "#3d6b1f", "#56489e", "#0f6f83", "#7a4a34", "#4f5b6e", "#9c2f2f",
+];
+
+// Short marks that tell people apart: V alone, but Ve, Vi, Va and Vn when four names share the V.
+function marksFor(names) {
+  const marks = new Map();
+  const taken = new Set();
+  const initial = (name) => keyOf([...name.normalize("NFC")][0]);
+  for (const name of names) {
+    const letters = [...keyOf(name)];
+    const same = names.filter((other) => initial(other) === initial(name));
+    const first = [...name.normalize("NFC")][0].toLocaleUpperCase("fr-FR");
+    const options = same.length < 2 ? [first] : [...letters.slice(1).map((letter) => (letter.trim() && letter !== "-" && letter !== "'" ? first + letter : first)), first];
+    // Prefer a letter that the others do not have at the same place.
+    const clear = options.find(
+      (mark, at) => !taken.has(mark) && same.every((other) => other === name || [...keyOf(other)][at + 1] !== letters[at + 1]),
+    );
+    let mark = clear || options.find((option) => !taken.has(option));
+    for (let n = 2; !mark; n++) if (!taken.has(first + n)) mark = first + n;
+    taken.add(mark);
+    marks.set(keyOf(name), mark);
+  }
+  return marks;
 }
-const bubble = (name) =>
-  `<span class="bubble" style="background:${colorFor(name)}" aria-hidden="true">${esc([...name][0].toLocaleUpperCase("fr-FR"))}</span>`;
+
+// Everyone's colour and mark, worked out together so that they differ.
+let cachedPeople = new Map();
+let cachedFor = "";
+function identities() {
+  const names = [...new Map([...state.bringing.map((row) => row.name), ...(me ? [me] : [])].map((name) => [keyOf(name), name])).values()];
+  const signature = names.join("\n");
+  if (signature === cachedFor) return cachedPeople;
+  cachedFor = signature;
+  cachedPeople = new Map();
+  const marks = marksFor(names);
+  const used = new Set();
+  for (const name of names) {
+    let sum = 0;
+    for (const letter of keyOf(name)) sum = (sum * 31 + letter.codePointAt(0)) % 9973;
+    let color = sum % colors.length;
+    for (let tries = 0; tries < colors.length && used.has(color); tries++) color = (color + 1) % colors.length;
+    used.add(color);
+    if (used.size === colors.length) used.clear();
+    cachedPeople.set(keyOf(name), {
+      color: colors[color],
+      mark: marks.get(keyOf(name)),
+    });
+  }
+  return cachedPeople;
+}
+function bubble(name) {
+  const { color, mark } = identities().get(keyOf(name)) || { color: colors[0], mark: [...name][0] };
+  return `<span class="bubble" style="background:${color}" aria-hidden="true">${esc(mark)}</span>`;
+}
 
 const shown = (name) => (isMe(name) ? "Toi" : name);
 
