@@ -40,7 +40,8 @@ button:disabled { cursor: default; }
   height: clamp(370px, 54svh, 580px);
   color: #fff;
 }
-#snow { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.landscape { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; }
+.alive .sun { background: none; }
 .hero img {
   position: absolute;
   inset: 0;
@@ -59,10 +60,10 @@ button:disabled { cursor: default; }
   z-index: -1;
   background:
     linear-gradient(0deg, #edf1f7 8%, #edf1f700 42%),
-    radial-gradient(90% 40% at 76% 46%, #ffb27a80, #ffb27a00),
-    linear-gradient(180deg, #1f2f52b8 0, #2a3f6b80 42%, #2a3f6b00 68%);
+    linear-gradient(180deg, #16233fb0 0, #22365f73 42%, #2a3f6b00 68%);
 }
 .hill { position: absolute; inset: auto 0 -1px; z-index: -1; display: block; width: 100%; height: clamp(86px, 13vw, 150px); }
+.alive.hero::after { background: linear-gradient(0deg, #edf1f7 5%, #edf1f700 30%); }
 .lights { position: absolute; inset: 0 0 auto; overflow: hidden; pointer-events: none; }
 .lights svg { display: block; }
 .hero-text {
@@ -72,9 +73,9 @@ button:disabled { cursor: default; }
   gap: 1rem;
   max-width: 1120px;
   margin-inline: auto;
-  padding: clamp(5.2rem, 10svh, 6.4rem) var(--gutter) 0;
+  padding: clamp(4.8rem, 8svh, 5.2rem) var(--gutter) 0;
 }
-h1 { font-size: clamp(4.4rem, 10vw, 6.8rem); font-weight: 900; line-height: 0.86; letter-spacing: -0.06em; }
+h1 { text-shadow: 0 2px 22px #101d3d99; font-size: clamp(4.4rem, 8vw, 5.8rem); font-weight: 900; line-height: 0.86; letter-spacing: -0.06em; }
 h1 span { display: block; margin-top: 0.2em; font-size: 0.5em; font-weight: 650; letter-spacing: -0.04em; line-height: 1; }
 .sun {
   flex: none;

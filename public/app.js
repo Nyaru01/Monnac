@@ -477,59 +477,16 @@ function celebrate(item) {
   }
 }
 
-// A few snowflakes over the photo, only while it is visible.
+// The living landscape is an extra: the photo alone is fine too.
 {
-  const canvas = $("snow");
-  const context = canvas.getContext("2d");
-  let flakes = [];
-  let frame = 0;
-  let last = 0;
-  new ResizeObserver(() => {
-    const { clientWidth, clientHeight } = canvas;
-    const ratio = Math.min(devicePixelRatio || 1, 2);
-    canvas.width = clientWidth * ratio;
-    canvas.height = clientHeight * ratio;
-    context.scale(ratio, ratio);
-    flakes = Array.from({ length: Math.min(50, Math.round(clientWidth / 14)) }, () => ({
-      x: Math.random() * clientWidth,
-      y: Math.random() * clientHeight,
-      r: 0.8 + Math.random() * 2,
-      p: Math.random() * 6.28,
-    }));
-  }).observe(canvas);
-  const draw = (now) => {
-    const step = Math.max(0, Math.min(now - last, 50)) / 1000;
-    last = now;
-    const { clientWidth, clientHeight } = canvas;
-    context.clearRect(0, 0, clientWidth, clientHeight);
-    context.fillStyle = "#fff";
-    for (const flake of flakes) {
-      flake.y += flake.r * 15 * step;
-      flake.x += Math.sin(now / 2000 + flake.p) * 8 * step;
-      if (flake.y > clientHeight) {
-        flake.y = -4;
-        flake.x = Math.random() * clientWidth;
-      }
-      context.globalAlpha = 0.35 + flake.r * 0.18;
-      context.beginPath();
-      context.arc(flake.x, flake.y, flake.r, 0, 6.29);
-      context.fill();
-    }
-    frame = requestAnimationFrame(draw);
-  };
-  let visible = false;
-  const update = () => {
-    cancelAnimationFrame(frame);
-    if (visible && !calm.matches) {
-      last = performance.now();
-      frame = requestAnimationFrame(draw);
-    }
-  };
-  new IntersectionObserver((entries) => {
-    visible = entries.at(-1).isIntersecting;
-    update();
-  }).observe(canvas);
-  calm.addEventListener("change", update);
+  const hero = document.querySelector(".hero");
+  const image = hero.querySelector("img");
+  import("./landscape.js")
+    .then(async ({ startLandscape }) => {
+      await image.decode();
+      startLandscape(hero, image, $("sleeps"));
+    })
+    .catch(() => {});
 }
 
 function sleeps() {
@@ -569,7 +526,7 @@ function hangLights() {
       n++;
     }
   }
-  $("lights").innerHTML = `<svg width="${width}" height="${dip + 40}" fill="currentColor"><path d="${wire}" fill="none" stroke="#26334d" stroke-width="1.6"/>${lamps}</svg>`;
+  $("lights").innerHTML = `<svg width="${width}" height="${dip + 40}" fill="currentColor"><path d="${wire}" fill="none" stroke="#54658a" stroke-width="1.6"/>${lamps}</svg>`;
 }
 new ResizeObserver(hangLights).observe($("lights"));
 
