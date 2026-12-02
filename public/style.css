@@ -151,6 +151,11 @@ progress::-moz-progress-bar { border-radius: 9px; background: var(--pine); }
 .family .bubble { width: 32px; height: 32px; font-size: 0.92rem; }
 .tools .only-left { color: var(--clem); }
 .tools .only-left[aria-pressed="true"] { background: var(--clem); color: #fff; }
+.dish { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.dish h2 { margin: 0; font-size: 1.6rem; line-height: 1.15; }
+.dish .food { flex: none; width: 76px; height: 76px; }
+.amount { margin-bottom: 1rem; }
+.amount input { width: 100%; min-height: 50px; padding: 0.4rem 1rem; border: 2px solid #8592a9; border-radius: 16px; background: #fff; }
 .all-found { padding: 0.4rem 0.9rem 1rem; color: var(--pine); font-weight: 600; }
 
 #jump {
@@ -186,16 +191,24 @@ progress::-moz-progress-bar { border-radius: 9px; background: var(--pine); }
 
 section {
   margin-bottom: 1.3rem;
-  padding: 1.5rem 0.6rem 0.6rem;
+  padding: 0 0.6rem 0.6rem;
+  overflow: hidden;
   border-radius: 26px;
-  background: var(--card);
+  background: linear-gradient(var(--mood), var(--card) 150px) var(--card);
   break-inside: avoid;
 }
-.when, section h2 { padding-inline: 0.9rem; }
-.when { display: flex; justify-content: space-between; gap: 1rem; color: var(--clem); font-weight: 650; }
-.tally { color: var(--soft); font-weight: 500; white-space: nowrap; }
+[id="24-soir"] { --mood: #d3dcf6; }
+[id="25-midi"] { --mood: #ffe3c4; }
+[id="25-soir"] { --mood: #e4dbf6; }
+[id="26-midi"] { --mood: #d3e8fa; }
+#boissons { --mood: #fbdbe0; }
+#matin { --mood: #fff0c9; }
+section header { position: relative; min-height: 122px; padding: 1.4rem 6.6rem 0.9rem 0.9rem; }
+.moment { position: absolute; top: 1rem; right: 0.8rem; width: 88px; height: 88px; overflow: visible; }
+.when { color: #a83c0c; font-weight: 650; }
+.tally { color: var(--soft); }
 .tally.full { color: var(--pine); font-weight: 700; }
-section h2 { margin-bottom: 0.7rem; font-size: 1.75rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.03em; }
+section h2 { margin: 0.1rem 0 0.25rem; font-size: 1.75rem; text-wrap: balance; font-weight: 800; line-height: 1.15; letter-spacing: -0.03em; }
 ul { padding: 0; list-style: none; }
 li + li .line { margin-top: 4px; }
 .line {

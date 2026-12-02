@@ -1,4 +1,4 @@
-import { picture } from "./food.js";
+import { moment, picture } from "./food.js";
 import { sections } from "./menus.js";
 
 const $ = (id) => document.getElementById(id);
@@ -74,10 +74,10 @@ function render() {
     .map((section) => {
       const items = itemsOf(section);
       const left = items.filter(([id]) => !isFound(id)).length;
-      const tally = !loaded ? "" : left ? "reste " + left : "Complet ✓";
+      const tally = !loaded ? "" : left ? (left > 1 ? "Il manque " + left + " choses" : "Il manque une chose") : "Tout est trouvé ✓";
       return `<section id="${section.id}" aria-labelledby="t-${section.id}">
-      <p class="when">${section.when}<span class="tally${left ? "" : " full"}">${tally}</span></p>
-      <h2 id="t-${section.id}">${section.title}</h2>
+      <header>${moment(section.id)}<p class="when">${section.when}</p>
+      <h2 id="t-${section.id}">${section.title}</h2><p class="tally${left ? "" : " full"}">${tally}</p></header>
       ${onlyLeft && !left ? "<p class=\"all-found\">Tout est trouvé pour ce repas.</p>" : `<ul>${items.filter(([id]) => !onlyLeft || !isFound(id)).map(line).join("")}</ul>`}
       <button type="button" class="more" data-add="${section.id}" ${loaded ? "" : "disabled"}>+ Ajouter autre chose</button>
     </section>`;
@@ -335,6 +335,11 @@ async function choose(item, label) {
           `<li>${bubble(name)}<span>${esc(shown(name))}${note ? ", " + esc(note) : ""}</span><button type="button" data-remove="${esc(name)}" aria-label="Retirer ${esc(shown(name))}">Retirer</button></li>`,
       )
       .join("");
+  $("choice-food").innerHTML = picture(item);
+  const own = rows.find((row) => isMe(row.name));
+  $("choice-note").hidden = !mine;
+  $("choice-amount").value = own?.note || "";
+  $("choice-amount").onchange = () => send("note", { item, name: me, note: $("choice-amount").value });
   $("choice-bring").hidden = mine;
   $("choice-bring").textContent = rows.length || there ? "J’en apporte aussi" : "Je l’apporte";
   $("choice-already").hidden = there || mine;
@@ -357,6 +362,26 @@ $("choice").addEventListener("click", (event) => {
   else if (choice) $("choice").close(choice);
 });
 
+// When this was the last thing missing, say so and let it snow.
+function completes(item) {
+  const section = sections.find((one) => itemsOf(one).some(([id]) => id === item));
+  if (!section || itemsOf(section).some(([id]) => !isFound(id))) return "";
+  if (!calm.matches) confetti();
+  return section.title + ", c’est complet ! Dernier trouvé : ";
+}
+function confetti() {
+  for (let i = 0; i < 60; i++) {
+    const flake = document.createElement("i");
+    flake.className = "bit";
+    flake.style.cssText = `left:${Math.random() * 100}vw;top:-12px;width:${5 + Math.random() * 8}px;height:auto;aspect-ratio:1;background:${i % 3 ? "#fff" : colors[i % colors.length]};box-shadow:0 0 3px #22304a40`;
+    document.body.append(flake);
+    flake.animate(
+      [{ translate: "0 0" }, { translate: `${Math.random() * 120 - 60}px 105vh` }],
+      { duration: 1800 + Math.random() * 1800, delay: Math.random() * 500, easing: "ease-in", fill: "backwards" },
+    ).onfinish = () => flake.remove();
+  }
+}
+
 function setAlready(item, label, on, undone) {
   state.already = on ? [...state.already, item] : state.already.filter((id) => id !== item);
   const fixed = sections.some((section) => section.items.some(([id]) => id === item));
@@ -365,7 +390,7 @@ function setAlready(item, label, on, undone) {
   if (undone) toast("C’est annulé.");
   else
     toast(
-      (on ? "Déjà là : " : "Remis dans la liste : ") + label,
+      (on ? (completes(item) || "Déjà là : ") : "Remis dans la liste : ") + label,
       (on || fixed) && (() => setAlready(item, label, !on, true)),
     );
   send("already", { item, on });
@@ -385,7 +410,7 @@ function setBringing(item, label, on, name, undone, note = "") {
   if (undone) toast("C’est annulé.");
   else
     toast(
-      on ? "Merci " + name + " ! Tu apportes : " + label : "Retiré : " + label,
+      on ? (completes(item) || "Merci " + name + " ! Tu apportes : ") + label : "Retiré : " + label,
       (on || fixed) && (() => setBringing(item, label, !on, name, true, before?.note)),
     );
   send("toggle", { item, name, on }).then(() => {

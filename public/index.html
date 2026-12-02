@@ -56,8 +56,12 @@
 
     <dialog id="choice" aria-labelledby="choice-title">
       <form method="dialog">
-        <h2 id="choice-title"></h2>
+        <div class="dish"><span id="choice-food" class="food"></span><h2 id="choice-title"></h2></div>
         <ul id="choice-people" class="takers"></ul>
+        <div id="choice-note" class="amount">
+          <label for="choice-amount">Combien ?</label>
+          <input id="choice-amount" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="Par exemple, 4 douzaines" />
+        </div>
         <div class="choices">
           <button type="button" class="main" data-choice="bring" id="choice-bring"></button>
           <button type="button" class="second" data-choice="already" id="choice-already">On l’a déjà</button>
