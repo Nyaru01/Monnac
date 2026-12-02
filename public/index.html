@@ -34,8 +34,10 @@
         <p class="lead">Touche ce que tu veux apporter.</p>
         <p id="progress-text" aria-live="polite"></p>
         <progress id="progress" value="0" max="1" aria-labelledby="progress-text"></progress>
-        <div id="family" class="family" role="group" aria-label="Voir la liste de quelqu’un"></div>
-        <button type="button" id="only-left" class="only-left" aria-pressed="false" hidden>Voir seulement ce qui reste</button>
+        <div class="tools">
+          <button type="button" id="family" class="family" aria-haspopup="dialog" hidden></button>
+          <button type="button" id="only-left" class="only-left" aria-pressed="false" hidden></button>
+        </div>
       </div>
       <nav id="jump" aria-label="Aller à un repas"></nav>
       <p id="offline" class="offline" role="status" hidden>

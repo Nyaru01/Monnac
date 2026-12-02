@@ -27,13 +27,20 @@ function colorFor(name) {
 const bubble = (name) =>
   `<span class="bubble" style="background:${colorFor(name)}" aria-hidden="true">${esc([...name][0].toLocaleUpperCase("fr-FR"))}</span>`;
 
+const shown = (name) => (isMe(name) ? "Toi" : name);
+
+// Up to two names are written out; beyond that a pile of bubbles is enough.
 function people(rows) {
-  return rows
-    .map(
-      ({ name, note }) =>
-        `<span class="person">${bubble(name)}${isMe(name) ? "Toi" : esc(name)}${note ? ", " + esc(note) : ""}</span>`,
-    )
-    .join(" ");
+  if (rows.length < 3)
+    return rows
+      .map(
+        ({ name, note }) =>
+          `<span class="person">${bubble(name)}${esc(shown(name))}${note ? ", " + esc(note) : ""}</span>`,
+      )
+      .join(" ");
+  const ordered = [...rows].sort((a, b) => isMe(b.name) - isMe(a.name));
+  const others = rows.length - 1;
+  return `<span class="person"><span class="pile">${ordered.slice(0, 3).map(({ name }) => bubble(name)).join("")}</span>${esc(shown(ordered[0].name))} et ${others} autres</span>`;
 }
 
 function line([id, emoji, label]) {
@@ -93,31 +100,52 @@ function render() {
   renderFamily();
   $("only-left").hidden = !loaded || (!onlyLeft && (!done || done === all.length));
   $("only-left").setAttribute("aria-pressed", onlyLeft);
-  $("only-left").textContent = onlyLeft ? "Voir toute la liste" : "Voir seulement ce qui reste";
+  $("only-left").textContent = onlyLeft ? "Tout voir" : "Ce qui reste";
   $("me").hidden = !me;
   $("me").innerHTML = me ? bubble(me) + "<span>Ma liste</span>" : "";
 }
 
+function familyLists() {
+  const lists = new Map();
+  for (const row of state.bringing) {
+    const key = keyOf(row.name);
+    if (!lists.has(key)) lists.set(key, { name: row.name, rows: [] });
+    lists.get(key).rows.push(row);
+  }
+  return [...lists.values()].sort(
+    (a, b) => isMe(b.name) - isMe(a.name) || a.name.localeCompare(b.name, "fr"),
+  );
+}
+
 let paintedFamily = "";
 function renderFamily() {
-  const counts = new Map();
-  for (const { name } of state.bringing) {
-    const entry = counts.get(keyOf(name)) || { name, total: 0 };
-    entry.total++;
-    counts.set(keyOf(name), entry);
-  }
-  const html = [...counts.values()]
-    .sort((a, b) => a.name.localeCompare(b.name, "fr"))
-    .map(
-      ({ name, total }) =>
-        `<button type="button" data-person="${esc(name)}">${bubble(name)}<span>${isMe(name) ? "Toi" : esc(name)}</span><b>${total}</b></button>`,
-    )
-    .join("");
+  const lists = familyLists();
+  const html =
+    `<span class="pile">${lists.slice(0, 3).map(({ name }) => bubble(name)).join("")}</span>` +
+    (lists.length > 1 ? lists.length + " personnes" : lists.length + " personne");
   if (html !== paintedFamily) $("family").innerHTML = paintedFamily = html;
+  $("family").hidden = !loaded || !lists.length;
 }
-$("family").addEventListener("click", (event) => {
-  const name = event.target.closest("button")?.dataset.person;
-  if (name) openList(name);
+const labels = () => new Map(sections.flatMap(itemsOf).map(([id, emoji, label]) => [id, { emoji, label }]));
+$("family").addEventListener("click", () => {
+  const known = labels();
+  $("mine-title").textContent = "Qui apporte quoi";
+  $("mine-list").innerHTML =
+    '<ul class="everyone">' +
+    familyLists()
+      .map(
+        ({ name, rows }) =>
+          `<li>${bubble(name)}<span>${esc(shown(name))}<small>${rows
+            .filter(({ item }) => known.has(item))
+            .map(({ item, note }) => esc(known.get(item).label) + (note ? " (" + esc(note) + ")" : ""))
+            .join(", ")}</small></span></li>`,
+      )
+      .join("") +
+    "</ul>";
+  $("change-name").hidden = true;
+  $("mine").showModal();
+  $("mine").focus();
+  $("mine").scrollTop = 0;
 });
 $("only-left").addEventListener("click", () => {
   onlyLeft = !onlyLeft;
@@ -222,30 +250,27 @@ $("who-form").addEventListener("submit", (event) => {
 document.querySelectorAll("[data-close]").forEach((button) =>
   button.addEventListener("click", () => button.closest("dialog").close("")),
 );
-function openList(person) {
-  const own = isMe(person);
-  const emojis = new Map(sections.flatMap(itemsOf).map(([id, emoji, label]) => [id, { emoji, label }]));
-  const rows = state.bringing.filter((row) => keyOf(row.name) === keyOf(person) && emojis.has(row.item));
+function openMine() {
+  const known = labels();
+  const rows = state.bringing.filter((row) => isMe(row.name) && known.has(row.item));
   $("mine-list").innerHTML = rows.length
     ? "<ul>" +
       rows
         .map(({ item, note }) => {
-          const { emoji, label } = emojis.get(item);
-          if (!own)
-            return `<li><span class="emoji" aria-hidden="true">${emoji}</span><span>${esc(label)}${note ? "<small>" + esc(note) + "</small>" : ""}</span></li>`;
+          const { emoji, label } = known.get(item);
           return `<li><span class="emoji" aria-hidden="true">${emoji}</span><label>${esc(label)}
             <input data-note="${esc(item)}" maxlength="40" value="${esc(note || "")}" placeholder="Combien ? (facultatif)" autocomplete="off" enterkeyhint="done" /></label></li>`;
         })
         .join("") +
       "</ul>"
     : "<p>Tu n’as encore rien choisi. Touche un plat dans la liste.</p>";
-  $("mine-title").textContent = own ? "Ma liste" : person + " apporte";
-  $("change-name").hidden = !own;
+  $("mine-title").textContent = "Ma liste";
+  $("change-name").hidden = false;
   $("change-name").textContent = "Je ne suis pas " + me;
   $("mine").showModal();
   $("mine").focus();
 }
-$("me").addEventListener("click", () => openList(me));
+$("me").addEventListener("click", openMine);
 $("mine-list").addEventListener("change", (event) => {
   const { note } = event.target.dataset;
   if (note) send("note", { item: note, name: me, note: event.target.value });
@@ -310,7 +335,10 @@ $("add-form").addEventListener("submit", (event) => {
 });
 
 $("jump").innerHTML = sections
-  .map(({ id, short }) => `<a href="#${id}">${short}</a>`)
+  .map(({ id, short, title, when }) => {
+    const [top, bottom] = short.split("|");
+    return `<a href="#${id}" aria-label="${title}, ${when}"><b>${top}</b>${bottom}</a>`;
+  })
   .join("");
 
 // Highlight the meal being read.
@@ -325,8 +353,6 @@ function followScroll() {
   for (const link of $("jump").children) {
     const on = link.hash === "#" + id;
     link.toggleAttribute("aria-current", on);
-    if (on)
-      $("jump").scrollTo({ left: link.offsetLeft - (innerWidth - link.offsetWidth) / 2, behavior: "smooth" });
   }
 }
 addEventListener("scroll", followScroll, { passive: true });

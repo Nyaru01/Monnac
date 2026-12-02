@@ -3,7 +3,7 @@ export const sections = [
   {
     id: "24-soir",
     when: "Jeudi 24 au soir",
-    short: "24 soir",
+    short: "24|soir",
     title: "Le réveillon",
     items: [
       ["huitres", "🦪", "Huîtres"],
@@ -18,7 +18,7 @@ export const sections = [
   {
     id: "25-midi",
     when: "Vendredi 25 à midi",
-    short: "25 midi",
+    short: "25|midi",
     title: "Le jour de Noël",
     items: [
       ["chapon", "🍗", "Chapon rôti au jus"],
@@ -30,7 +30,7 @@ export const sections = [
   {
     id: "25-soir",
     when: "Vendredi 25 au soir",
-    short: "25 soir",
+    short: "25|soir",
     title: "Un dîner léger",
     items: [
       ["veloute", "🥣", "Velouté de légumes"],
@@ -41,7 +41,7 @@ export const sections = [
   {
     id: "26-midi",
     when: "Samedi 26 à midi",
-    short: "26 midi",
+    short: "26|midi",
     title: "On prolonge les fêtes",
     items: [
       ["roti", "🥩", "Rôti de bœuf"],
@@ -52,7 +52,7 @@ export const sections = [
   {
     id: "boissons",
     when: "Pour tout le séjour",
-    short: "Boissons",
+    short: "🍷|boire",
     title: "À boire",
     items: [
       ["champagne", "🍾", "Champagne"],
@@ -67,7 +67,7 @@ export const sections = [
   {
     id: "matin",
     when: "Tous les matins",
-    short: "Petit-déj",
+    short: "☕|matin",
     title: "Au petit-déjeuner",
     items: [
       ["pain-frais", "🥖", "Pain frais"],

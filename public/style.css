@@ -20,7 +20,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { scroll-behavior: smooth; scroll-padding-top: 76px; -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: smooth; scroll-padding-top: 90px; -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   background: var(--snow);
@@ -45,7 +45,7 @@ button:disabled { cursor: default; }
   inset: 0;
   z-index: -2;
   width: 100%;
-  height: 100%;
+  height: calc(100% - 3px);
   object-fit: cover;
   object-position: 62% 100%;
   filter: saturate(1.15) brightness(1.06);
@@ -54,7 +54,7 @@ button:disabled { cursor: default; }
 .hero::after {
   content: "";
   position: absolute;
-  inset: 0 0 -1px;
+  inset: 0;
   z-index: -1;
   background:
     linear-gradient(0deg, var(--snow) 2%, #edf1f700 24%),
@@ -106,41 +106,46 @@ progress::-webkit-progress-bar { background: #d5deea; }
 progress::-webkit-progress-value { border-radius: 9px; background: var(--pine); transition: width 0.4s; }
 progress::-moz-progress-bar { border-radius: 9px; background: var(--pine); }
 
-.family { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1rem; }
-.family:empty { display: none; }
-.family button { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 46px; padding: 0.25rem 1rem 0.25rem 0.4rem; border-radius: 99px; background: #fff; font-weight: 600; }
-.family button:hover { background: #f5f8fc; }
-.family .bubble { width: 34px; height: 34px; font-size: 0.98rem; }
-.family b { color: var(--soft); font-weight: 600; font-variant-numeric: tabular-nums; }
-.only-left { min-height: 46px; margin-top: 0.3rem; padding: 0 1rem; color: var(--clem); font-weight: 650; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.3em; }
+.tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1rem; }
+.tools button { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 46px; padding: 0.25rem 0.95rem; font-size: 1rem; white-space: nowrap; border-radius: 99px; background: #fff; font-weight: 600; }
+.tools button:hover { background: #f5f8fc; }
+.tools .family { padding-left: 0.5rem; }
+.pile { display: inline-flex; }
+.pile .bubble { box-shadow: 0 0 0 2px #fff; }
+.pile .bubble + .bubble { margin-left: -0.5em; }
+.family .bubble { width: 32px; height: 32px; font-size: 0.92rem; }
+.tools .only-left { color: var(--clem); }
+.tools .only-left[aria-pressed="true"] { background: var(--clem); color: #fff; }
 .all-found { padding: 0.4rem 0.9rem 1rem; color: var(--pine); font-weight: 600; }
 
 #jump {
   position: sticky;
   top: 0;
   z-index: 3;
-  display: flex;
-  gap: 0.2rem;
-  margin: 1.2rem calc(-1 * var(--gutter)) 0.8rem;
-  padding: 0.6rem var(--gutter);
-  overflow-x: auto;
+  margin: 1.1rem calc(-1 * var(--gutter)) 1rem;
+  padding: 0.5rem var(--gutter);
   background: var(--snow);
-  scrollbar-width: none;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 92px));
+  justify-content: center;
+  gap: 0.35rem;
 }
 #jump a {
-  flex: none;
   display: grid;
-  place-items: center;
-  min-height: 44px;
-  padding: 0 0.85rem;
-  border-radius: 99px;
-  color: var(--ink);
-  font-weight: 600;
+  justify-items: center;
+  align-content: center;
+  min-height: 58px;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--soft);
+  font-size: 0.88rem;
+  line-height: 1.2;
   text-decoration: none;
 }
-#jump a:hover { background: #fff; }
+#jump b { color: var(--clem); font-size: 1.22rem; font-weight: 800; }
+#jump a:hover { background: #f5f8fc; }
 #jump a[aria-current] { background: var(--ink); color: #fff; }
-@media (min-width: 760px) { #jump { justify-content: center; } }
+#jump a[aria-current] b { color: #fff; }
 .offline { margin-bottom: 1rem; padding: 0.8rem 1rem; border-radius: 14px; background: #fff3d6; text-align: center; }
 
 section {
@@ -224,6 +229,7 @@ dialog label { display: block; margin-bottom: 0.4rem; font-weight: 600; }
 #mine-list { margin-bottom: 1.4rem; }
 #mine-list li { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); gap: 0.7rem; align-items: start; padding: 0.8rem 0; }
 #mine-list li + li { border-top: 1px solid var(--line); }
+#mine-list .everyone .bubble { width: 38px; height: 38px; font-size: 1rem; }
 #mine-list label { margin: 0; }
 #mine-list input { display: block; width: 100%; min-height: 46px; margin-top: 0.35rem; padding: 0.4rem 0.9rem; border: 1.5px solid #8592a9; border-radius: 14px; background: #fff; font-weight: 400; }
 ::placeholder { color: #66738c; opacity: 1; }
