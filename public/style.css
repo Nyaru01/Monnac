@@ -225,10 +225,12 @@ li + li .line { margin-top: 4px; }
 .line:active .tap { scale: 0.88; }
 .taken .tap { background: none; color: #8592a9; }
 .mine, .mine:not(:disabled):hover { background: var(--pine-tint); }
-.mine .person { color: var(--pine); }
+.mine .person, .there .person { color: var(--pine); }
+.there, .there:not(:disabled):hover { background: #f1f6f4; }
+.there .tap, .there:not(:disabled):hover .tap { background: var(--pine-tint); color: var(--pine); }
 .mine .tap, .mine:not(:disabled):hover .tap { background: var(--pine); color: #fff; }
-.mine .tap::before { width: 9px; transform: translate(-5px, 2.6px) rotate(45deg); }
-.mine .tap::after { width: 17px; transform: translate(3px, 0) rotate(-50deg); }
+:is(.mine, .there) .tap::before { width: 9px; transform: translate(-5px, 2.6px) rotate(45deg); }
+:is(.mine, .there) .tap::after { width: 17px; transform: translate(3px, 0) rotate(-50deg); }
 .line:disabled .tap { visibility: hidden; }
 .bit { position: fixed; z-index: 9; width: 8px; height: 8px; margin: -4px; border-radius: 50%; pointer-events: none; }
 .share { display: grid; justify-items: center; gap: 0.9rem; margin-top: 2.2rem; text-align: center; }
@@ -271,6 +273,10 @@ dialog label { display: block; margin-bottom: 0.4rem; font-weight: 600; }
 #mine-list input { display: block; width: 100%; min-height: 46px; margin-top: 0.35rem; padding: 0.4rem 0.9rem; border: 1.5px solid #8592a9; border-radius: 14px; background: #fff; font-weight: 400; }
 ::placeholder { color: #66738c; opacity: 1; }
 .main { width: 100%; }
+.choices { display: grid; gap: 0.7rem; }
+.choices button { min-height: 60px; font-size: 1.12rem; }
+.second { border-radius: 99px; background: var(--pine-tint); color: var(--pine); font-weight: 700; }
+.second:hover { background: #cfe9df; }
 dialog:focus { outline: none; }
 @media (max-width: 520px) {
   dialog { width: 100%; max-width: none; margin-bottom: 0; padding-bottom: max(1rem, env(safe-area-inset-bottom)); border-radius: 28px 28px 0 0; }

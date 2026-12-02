@@ -12,6 +12,7 @@ const db = new DatabaseSync(join(folder, "noel.sqlite"));
 db.exec(`
   PRAGMA journal_mode = WAL;
   CREATE TABLE IF NOT EXISTS extras (id TEXT PRIMARY KEY, section TEXT NOT NULL, label TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS already (item TEXT PRIMARY KEY);
   CREATE TABLE IF NOT EXISTS bringing (
     item TEXT NOT NULL, person TEXT NOT NULL, name TEXT NOT NULL,
     note TEXT NOT NULL DEFAULT '', PRIMARY KEY (item, person)
@@ -37,6 +38,7 @@ const count = (table) => db.prepare(`SELECT count(*) AS n FROM ${table}`).get().
 
 function state() {
   return {
+    already: db.prepare("SELECT item FROM already").all().map((row) => row.item),
     extras: db.prepare("SELECT id, section, label FROM extras ORDER BY rowid").all(),
     bringing: db.prepare("SELECT item, name, note FROM bringing ORDER BY rowid").all(),
   };
@@ -50,24 +52,39 @@ function clean(value, max) {
 
 class Refusal extends Error {}
 
+const isKnown = (item) =>
+  fixedItems.has(item) ||
+  (typeof item === "string" && Boolean(db.prepare("SELECT 1 FROM extras WHERE id = ?").get(item)));
+
+// An added line disappears once nobody brings it and it is not there either.
+function dropUnusedExtra(item) {
+  db.prepare(
+    `DELETE FROM extras WHERE id = ?
+      AND NOT EXISTS (SELECT 1 FROM bringing WHERE item = extras.id)
+      AND NOT EXISTS (SELECT 1 FROM already WHERE item = extras.id)`,
+  ).run(item);
+}
+
 const actions = {
+  // What is already there needs nobody's name.
+  "/api/already"({ item, on }) {
+    if (!isKnown(item)) throw new Refusal("Cette ligne n’existe plus.");
+    if (on) db.prepare("INSERT INTO already (item) VALUES (?) ON CONFLICT DO NOTHING").run(item);
+    else {
+      db.prepare("DELETE FROM already WHERE item = ?").run(item);
+      dropUnusedExtra(item);
+    }
+  },
   "/api/toggle"({ item, name, on }) {
-    const known =
-      fixedItems.has(item) ||
-      (typeof item === "string" &&
-        db.prepare("SELECT 1 FROM extras WHERE id = ?").get(item));
     const person = clean(name, 24);
-    if (!known || !person) throw new Refusal("Cette ligne n’existe plus.");
+    if (!isKnown(item) || !person) throw new Refusal("Cette ligne n’existe plus.");
     if (on) {
       if (count("bringing") >= 1000) throw new Refusal("La liste est pleine.");
       addPerson.run(item, keyOf(person), person);
       return;
     }
     db.prepare("DELETE FROM bringing WHERE item = ? AND person = ?").run(item, keyOf(person));
-    // An added line disappears once nobody brings it any more.
-    db.prepare(
-      "DELETE FROM extras WHERE id = ? AND NOT EXISTS (SELECT 1 FROM bringing WHERE item = extras.id)",
-    ).run(item);
+    dropUnusedExtra(item);
   },
   "/api/note"({ item, name, note }) {
     const text = clean(note, 40);

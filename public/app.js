@@ -5,7 +5,7 @@ const keyOf = (name) => name.normalize("NFC").toLocaleLowerCase("fr-FR");
 const escapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
 const esc = (text) => String(text).replace(/[&<>"]/g, (c) => escapes[c]);
 
-let state = { extras: [], bringing: [] };
+let state = { already: [], extras: [], bringing: [] };
 let loaded = false;
 let busy = 0;
 let me = "";
@@ -16,6 +16,8 @@ try {
 }
 
 const rowsFor = (item) => state.bringing.filter((row) => row.item === item);
+const isThere = (item) => state.already.includes(item);
+const isFound = (item) => isThere(item) || rowsFor(item).length > 0;
 const isMe = (name) => me && keyOf(name) === keyOf(me);
 
 const colors = ["#b8440f", "#17664f", "#2c5ca8", "#8a3a7a", "#855600", "#b03052", "#3d6b1f", "#56489e"];
@@ -46,11 +48,12 @@ function people(rows) {
 function line([id, emoji, label]) {
   const rows = rowsFor(id);
   const mine = rows.some((row) => isMe(row.name));
-  return `<li><button type="button" class="line${mine ? " mine" : rows.length ? " taken" : ""}"
-      data-item="${esc(id)}" aria-pressed="${mine}" ${loaded ? "" : "disabled"}>
+  const there = isThere(id);
+  return `<li><button type="button" class="line${mine ? " mine" : there ? " there" : rows.length ? " taken" : ""}"
+      data-item="${esc(id)}" aria-pressed="${mine || there}" ${loaded ? "" : "disabled"}>
     <span class="emoji" aria-hidden="true">${emoji}</span>
-    <span class="what"><span class="label">${esc(label)}</span>${rows.length ? `<span class="people">${people(rows)}</span>` : ""}</span>
-    <span class="tap" aria-hidden="true"></span><span class="hidden">${rows.length ? "" : "Personne pour l’instant. "}Je l’apporte</span>
+    <span class="what"><span class="label">${esc(label)}</span>${rows.length || there ? `<span class="people">${there ? '<span class="person">On l’a déjà</span>' : ""}${people(rows)}</span>` : ""}</span>
+    <span class="tap" aria-hidden="true"></span><span class="hidden">${mine ? "Tu l’apportes, touche pour annuler" : there ? "Touche pour annuler" : rows.length ? "Choisir" : "Personne pour l’instant, choisir"}</span>
   </button></li>`;
 }
 
@@ -69,12 +72,12 @@ function render() {
   const html = sections
     .map((section) => {
       const items = itemsOf(section);
-      const left = items.filter(([id]) => !rowsFor(id).length).length;
+      const left = items.filter(([id]) => !isFound(id)).length;
       const tally = !loaded ? "" : left ? "reste " + left : "Complet ✓";
       return `<section id="${section.id}" aria-labelledby="t-${section.id}">
       <p class="when">${section.when}<span class="tally${left ? "" : " full"}">${tally}</span></p>
       <h2 id="t-${section.id}">${section.title}</h2>
-      ${onlyLeft && !left ? "<p class=\"all-found\">Tout est trouvé pour ce repas.</p>" : `<ul>${items.filter(([id]) => !onlyLeft || !rowsFor(id).length).map(line).join("")}</ul>`}
+      ${onlyLeft && !left ? "<p class=\"all-found\">Tout est trouvé pour ce repas.</p>" : `<ul>${items.filter(([id]) => !onlyLeft || !isFound(id)).map(line).join("")}</ul>`}
       <button type="button" class="more" data-add="${section.id}" ${loaded ? "" : "disabled"}>+ Ajouter autre chose</button>
     </section>`;
     })
@@ -88,7 +91,7 @@ function render() {
         ?.focus({ preventScroll: true });
   }
   const all = sections.flatMap(itemsOf);
-  const done = all.filter(([id]) => rowsFor(id).length).length;
+  const done = all.filter(([id]) => isFound(id)).length;
   const text = !loaded
     ? ""
     : done === all.length
@@ -298,6 +301,17 @@ $("sections").addEventListener("click", async (event) => {
   if (!button) return;
   const { item, add } = button.dataset;
   const label = item && button.querySelector(".label").textContent;
+  if (item && isThere(item) && !rowsFor(item).some((row) => isMe(row.name)))
+    return setAlready(item, label, false);
+  if (item && !rowsFor(item).some((row) => isMe(row.name))) {
+    const choice = await ask(label);
+    if (choice === "already") return setAlready(item, label, true);
+    if (choice !== "bring") return;
+    if (!(await ensureName())) return;
+    // Choosing a name may reveal that this person already brings it.
+    if (rowsFor(item).some((row) => isMe(row.name))) return toast("C’est déjà dans ta liste.");
+    return setBringing(item, label, true);
+  }
   if (!(await ensureName())) return;
   if (add) {
     const section = sections.find(({ id }) => id === add);
@@ -308,6 +322,33 @@ $("sections").addEventListener("click", async (event) => {
   }
   setBringing(item, label, !rowsFor(item).some((row) => isMe(row.name)));
 });
+
+function ask(label) {
+  $("choice-title").textContent = label;
+  $("choice").returnValue = "";
+  $("choice").showModal();
+  return new Promise((resolve) => {
+    $("choice").addEventListener("close", () => resolve($("choice").returnValue), { once: true });
+  });
+}
+$("choice").addEventListener("click", (event) => {
+  const { choice } = event.target.dataset;
+  if (choice) $("choice").close(choice);
+});
+
+function setAlready(item, label, on, undone) {
+  state.already = on ? [...state.already, item] : state.already.filter((id) => id !== item);
+  const fixed = sections.some((section) => section.items.some(([id]) => id === item));
+  render();
+  if (on) celebrate(item);
+  if (undone) toast("C’est annulé.");
+  else
+    toast(
+      (on ? "Déjà là : " : "Remis dans la liste : ") + label,
+      (on || fixed) && (() => setAlready(item, label, !on, true)),
+    );
+  send("already", { item, on });
+}
 
 function setBringing(item, label, on, undone) {
   // Show the change at once; the server's answer then confirms it.

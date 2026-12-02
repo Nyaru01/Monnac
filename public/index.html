@@ -50,6 +50,17 @@
       </div>
     </main>
 
+    <dialog id="choice" aria-labelledby="choice-title">
+      <form method="dialog">
+        <h2 id="choice-title"></h2>
+        <div class="choices">
+          <button type="button" class="main" data-choice="bring">Je l’apporte</button>
+          <button type="button" class="second" data-choice="already">On l’a déjà</button>
+        </div>
+        <button type="button" class="quiet" data-close>Annuler</button>
+      </form>
+    </dialog>
+
     <dialog id="who" aria-labelledby="who-title">
       <form method="dialog" id="who-form">
         <h2 id="who-title">C’est qui ?</h2>
