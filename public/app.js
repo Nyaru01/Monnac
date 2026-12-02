@@ -93,7 +93,7 @@ function render() {
     ? ""
     : done === all.length
       ? "Tout est trouvé, vivement Noël !"
-      : `${done} sur ${all.length} ${done > 1 ? "sont trouvés" : "est trouvé"}`;
+      : `Déjà ${done} sur ${all.length}`;
   if ($("progress-text").textContent !== text) $("progress-text").textContent = text;
   $("progress").max = all.length;
   $("progress").value = done;
@@ -102,7 +102,8 @@ function render() {
   $("only-left").setAttribute("aria-pressed", onlyLeft);
   $("only-left").textContent = onlyLeft ? "Tout voir" : "Ce qui reste";
   $("me").hidden = !me;
-  $("me").innerHTML = me ? bubble(me) + "<span>Ma liste</span>" : "";
+  const mine = state.bringing.filter((row) => isMe(row.name)).length;
+  $("me").innerHTML = me ? bubble(me) + "<span>Ma liste</span><b>" + mine + "</b>" : "";
 }
 
 function familyLists() {
@@ -121,7 +122,7 @@ let paintedFamily = "";
 function renderFamily() {
   const lists = familyLists();
   const html =
-    `<span class="pile">${lists.slice(0, 3).map(({ name }) => bubble(name)).join("")}</span>` +
+    `<span class="pile">${lists.slice(0, 2).map(({ name }) => bubble(name)).join("")}</span>` +
     (lists.length > 1 ? lists.length + " personnes" : lists.length + " personne");
   if (html !== paintedFamily) $("family").innerHTML = paintedFamily = html;
   $("family").hidden = !loaded || !lists.length;
@@ -245,7 +246,7 @@ $("known").addEventListener("click", (event) => {
 $("who-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const name = $("who-name").value.replace(/\s+/g, " ").trim();
-  if (name) $("who").close(name);
+  if (name) $("who").close(name[0].toLocaleUpperCase("fr-FR") + name.slice(1));
 });
 document.querySelectorAll("[data-close]").forEach((button) =>
   button.addEventListener("click", () => button.closest("dialog").close("")),
@@ -398,7 +399,7 @@ function celebrate(item) {
     canvas.width = clientWidth * ratio;
     canvas.height = clientHeight * ratio;
     context.scale(ratio, ratio);
-    flakes = Array.from({ length: Math.min(70, Math.round(clientWidth / 9)) }, () => ({
+    flakes = Array.from({ length: Math.min(50, Math.round(clientWidth / 14)) }, () => ({
       x: Math.random() * clientWidth,
       y: Math.random() * clientHeight,
       r: 0.8 + Math.random() * 2,
@@ -445,15 +446,41 @@ function sleeps() {
   const nights = Math.round(
     (new Date(2026, 11, 24) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000,
   );
-  $("sleeps").textContent =
-    nights > 1
-      ? "Plus que " + nights + " dodos"
-      : nights === 1
-        ? "Plus qu’un dodo"
-        : nights >= -3
-          ? "C’est maintenant !"
-          : "C’était bien !";
+  const [big, small] =
+    nights > 0
+      ? [nights, nights > 1 ? "dodos" : "dodo"]
+      : nights >= -3
+        ? ["🎄", "on y est !"]
+        : ["👋", "à bientôt"];
+  const html = `<b>${big}</b>${small}`;
+  if ($("sleeps").innerHTML !== html) $("sleeps").innerHTML = html;
 }
+
+// String lights: three swags, hung again whenever the width changes.
+function hangLights() {
+  const width = $("lights").clientWidth;
+  const swags = Math.max(2, Math.round(width / 260));
+  const span = width / swags;
+  const dip = Math.min(46, span * 0.17);
+  const bulbs = ["#ffd98a", "#ff9d5c", "#fff1cf", "#8fd6b8", "#ffb3a0"];
+  let wire = `M0 6`;
+  let lamps = "";
+  let n = 0;
+  for (let s = 0; s < swags; s++) {
+    wire += `Q${(s + 0.5) * span} ${6 + dip * 2} ${(s + 1) * span} 6`;
+    const each = Math.max(5, Math.round(span / 40));
+    for (let k = 0; k < each; k++) {
+      const t = (k + 0.5) / each;
+      const x = (s + t) * span;
+      const y = 6 + dip * 4 * t * (1 - t);
+      const color = bulbs[n % bulbs.length];
+      lamps += `<g style="color:${color};animation-delay:-${((n * 1.7) % 4).toFixed(1)}s"><circle cx="${x}" cy="${y + 12}" r="11" opacity=".28"/><path d="M${x} ${y + 3}c5 4 6 14 0 18c-6-4-5-14 0-18Z"/><rect x="${x - 2}" y="${y - 1}" width="4" height="5" fill="#26334d"/></g>`;
+      n++;
+    }
+  }
+  $("lights").innerHTML = `<svg width="${width}" height="${dip + 40}" fill="currentColor"><path d="${wire}" fill="none" stroke="#26334d" stroke-width="1.6"/>${lamps}</svg>`;
+}
+new ResizeObserver(hangLights).observe($("lights"));
 
 sleeps();
 render();

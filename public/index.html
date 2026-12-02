@@ -22,10 +22,10 @@
     <header class="hero">
       <img src="/monnac-hiver.jpg" alt="La campagne de Monnac sous la neige" fetchpriority="high" />
       <canvas id="snow" aria-hidden="true"></canvas>
-      <button type="button" id="me" class="me" aria-haspopup="dialog" hidden></button>
+      <div id="lights" class="lights" aria-hidden="true"></div>
       <div class="hero-text">
-        <p id="sleeps"></p>
-        <h1>Noël à Monnac</h1>
+        <h1>Noël <span>à Monnac</span></h1>
+        <p id="sleeps" class="sun"></p>
       </div>
     </header>
 
@@ -85,6 +85,7 @@
       </form>
     </dialog>
 
+    <button type="button" id="me" class="me" aria-haspopup="dialog" hidden></button>
     <div id="toast" class="toast" role="status" hidden><span></span><button type="button">Annuler</button></div>
   </body>
 </html>
