@@ -21,9 +21,13 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { scroll-behavior: smooth; scroll-padding-top: 90px; -webkit-text-size-adjust: 100%; }
+/* --night goes from 0 by day to 1 by night: the snow takes the colour of the hour. */
 body {
+  --night: 0;
+  --snow: color-mix(in srgb, #edf1f7, #bfcbe8 calc(var(--night) * 100%));
   margin: 0;
   background: var(--snow);
+  transition: background-color 1s;
   color: var(--ink);
   font: 1.0625rem/1.45 "DM Sans", system-ui, sans-serif;
 }
@@ -59,11 +63,11 @@ button:disabled { cursor: default; }
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(0deg, #edf1f7 8%, #edf1f700 42%),
+    linear-gradient(0deg, var(--snow) 8%, transparent 42%),
     linear-gradient(180deg, #16233fb0 0, #22365f73 42%, #2a3f6b00 68%);
 }
-.hill { position: absolute; inset: auto 0 -1px; z-index: -1; display: block; width: 100%; height: clamp(86px, 13vw, 150px); }
-.alive.hero::after { background: linear-gradient(0deg, #edf1f7 5%, #edf1f700 30%); }
+.hill { color: var(--snow); position: absolute; inset: auto 0 -1px; z-index: -1; display: block; width: 100%; height: clamp(86px, 13vw, 150px); }
+.alive.hero::after { background: linear-gradient(0deg, var(--snow) 5%, transparent 30%); }
 .lights { position: absolute; inset: 0 0 auto; overflow: hidden; pointer-events: none; }
 .lights svg { display: block; }
 .hero-text {
@@ -108,7 +112,9 @@ h1 span { display: block; margin-top: 0.2em; font-size: 0.5em; font-weight: 650;
   color: #fff;
   font-weight: 650;
   box-shadow: 0 8px 26px #22304a4d;
+  transition: transform 0.3s, background-color 0.2s;
 }
+.me.aside:not(:focus-visible) { transform: translateY(96px); }
 .me:hover { background: #314366; }
 .me b { color: #ffc59f; }
 .bubble {
@@ -136,7 +142,9 @@ main { max-width: 1120px; margin-inline: auto; padding: 0 var(--gutter) 7rem; }
   text-align: center;
 }
 .lead { font-size: clamp(1.1rem, 5.1vw, 1.45rem); font-weight: 750; letter-spacing: -0.02em; }
-#progress-text { min-height: 1.45em; color: var(--soft); }
+.hint, #progress-text { color: color-mix(in srgb, #566480, #33415f calc(var(--night) * 100%)); }
+.hint { text-wrap: balance; }
+#progress-text { min-height: 1.45em; font-weight: 600; }
 progress { width: min(100%, 340px); height: 10px; border: 0; border-radius: 9px; overflow: hidden; background: #d5deea; appearance: none; }
 progress::-webkit-progress-bar { background: #d5deea; }
 progress::-webkit-progress-value { border-radius: 9px; background: var(--pine); transition: width 0.4s; }

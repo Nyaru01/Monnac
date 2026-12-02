@@ -4,7 +4,7 @@ const fragment = `
 precision highp float;
 uniform sampler2D photo;
 uniform vec2 size, sun, tilt;
-uniform float time, pixel, night, gold, radius, snowing;
+uniform float time, pixel, night, gold, radius, snowing, lit;
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -81,16 +81,26 @@ void main() {
   col = mix(col, light * 1.02, (1. - smoothstep(.8, mix(1.15, .96, night), d)) * .97);
 
   // Lit windows down in the valley.
+  // One more is lit for every few dishes found, so the valley wakes up with the list.
   float lamps = 0.;
-  vec2 lamp[7];
-  lamp[0] = vec2(.395, .700); lamp[1] = vec2(.425, .715); lamp[2] = vec2(.498, .722); lamp[3] = vec2(.655, .716);
-  lamp[4] = vec2(.690, .705); lamp[5] = vec2(.752, .722); lamp[6] = vec2(.300, .712);
-  for (int i = 0; i < 7; i++) {
-    float gap = length((uv - lamp[i]) * vec2(2.222, 1.)) * tall;
-    float flicker = .85 + .15 * sin(time * 2.3 + float(i) * 4.);
-    lamps += (exp(-gap * gap / 3.) + .3 * exp(-gap / 5.)) * flicker;
+  for (int i = 0; i < 18; i++) {
+    float n = float(i);
+    // Spread over the stretch that a narrow phone shows as well.
+    vec2 spot2 = vec2(.355 + .43 * fract(n * .618034 + .12), .69 + .06 * hash(vec2(n, 4.)));
+    float gap = length((uv - spot2) * vec2(2.222, 1.)) * tall;
+    float flicker = .85 + .15 * sin(time * 2.3 + n * 4.);
+    lamps += (1.3 * exp(-gap * gap / 4.) + .5 * exp(-gap / 7.)) * flicker * clamp(lit - n, 0., 1.);
   }
-  col += vec3(1., .68, .28) * lamps * clamp(night + gold * .6, 0., 1.);
+  col += vec3(1., .68, .28) * lamps * clamp(.12 + night + gold * .6, 0., 1.);
+
+  // Now and then, a shooting star.
+  float turn = floor(time / 11.), since = fract(time / 11.) * 11.;
+  vec2 from = vec2(.15 + .6 * hash(vec2(turn, 1.)), .06 + .16 * hash(vec2(turn, 2.))) * size;
+  vec2 way = normalize(vec2(1., .42));
+  vec2 to = p - (from + way * since * 420.);
+  float along = -dot(to, way), off = abs(dot(to, vec2(-way.y, way.x)));
+  col += vec3(.9, .95, 1.) * night * step(since, .9) * (1. - since / .9) * step(0., along)
+    * exp(-along / 42.) * exp(-off * off * 1.4) * (1. - smoothstep(.4, .55, uv.y));
 
   // Mist sliding over the fields.
   float band = smoothstep(.66, .78, uv.y) * (1. - smoothstep(.9, 1., uv.y) * .4);
@@ -103,6 +113,14 @@ void main() {
   col = mix(col, vec3(1.), clamp(snow * snowing, 0., 1.) * .9);
   gl_FragColor = vec4(col, 1.);
 }`;
+
+let wantedLit = 0;
+let litNow = 0;
+let repaint = () => {};
+export function setProgress(share) {
+  wantedLit = share > 0 ? Math.max(1, share * 18) : 0;
+  repaint();
+}
 
 const bump = (x, centre, width) => Math.exp(-(((x - centre) / width) ** 2));
 const ramp = (x, from, to) => Math.min(1, Math.max(0, (x - from) / (to - from)));
@@ -119,6 +137,12 @@ function lightNow() {
     gold: Math.min(1, bump(hour, 16.9, 1.1) + bump(hour, 8.4, 0.9)),
   };
 }
+
+function tintPage() {
+  document.body.style.setProperty("--night", lightNow().night.toFixed(2));
+}
+tintPage();
+setInterval(tintPage, 60000);
 
 export function startLandscape(hero, image, sun) {
   const canvas = document.createElement("canvas");
@@ -148,7 +172,7 @@ export function startLandscape(hero, image, sun) {
   gl.vertexAttribPointer(gl.getAttribLocation(program, "at"), 2, gl.FLOAT, false, 0, 0);
   const at = (name) => gl.getUniformLocation(program, name);
   const uniforms = Object.fromEntries(
-    ["size", "sun", "tilt", "time", "pixel", "night", "gold", "radius", "snowing"].map((name) => [name, at(name)]),
+    ["size", "sun", "tilt", "time", "pixel", "night", "gold", "radius", "snowing", "lit"].map((name) => [name, at(name)]),
   );
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -167,7 +191,6 @@ export function startLandscape(hero, image, sun) {
 
   function paint(now) {
     const { night, gold } = lightNow();
-    document.body.style.setProperty("--night", night.toFixed(2));
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(uniforms.size, canvas.width / pixel, canvas.height / pixel);
     gl.uniform2f(uniforms.sun, sunAt[0], sunAt[1]);
@@ -177,6 +200,8 @@ export function startLandscape(hero, image, sun) {
     gl.uniform1f(uniforms.pixel, pixel);
     gl.uniform1f(uniforms.night, night);
     gl.uniform1f(uniforms.gold, gold);
+    litNow = calm.matches ? wantedLit : litNow + (wantedLit - litNow) * 0.05;
+    gl.uniform1f(uniforms.lit, litNow);
     gl.uniform1f(uniforms.snowing, calm.matches ? 0 : 1);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
@@ -201,6 +226,9 @@ export function startLandscape(hero, image, sun) {
     if (calm.matches) paint(20000);
   }
 
+  repaint = () => {
+    if (calm.matches && canvas.width > 1) paint(20000);
+  };
   image.after(canvas);
   hero.classList.add("alive");
   new ResizeObserver(resize).observe(hero);

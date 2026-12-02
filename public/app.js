@@ -67,6 +67,7 @@ function itemsOf(section) {
   ];
 }
 
+let lightWindows = () => {};
 let onlyLeft = false;
 let painted = "";
 function render() {
@@ -101,6 +102,7 @@ function render() {
   if ($("progress-text").textContent !== text) $("progress-text").textContent = text;
   $("progress").max = all.length;
   $("progress").value = done;
+  lightWindows(loaded ? done / all.length : 0);
   renderFamily();
   $("only-left").hidden = !loaded || (!onlyLeft && (!done || done === all.length));
   $("only-left").setAttribute("aria-pressed", onlyLeft);
@@ -447,6 +449,18 @@ function followScroll() {
     link.toggleAttribute("aria-current", on);
   }
 }
+// "Ma liste" steps aside while reading down, and returns on the way up.
+let lastScroll = 0;
+addEventListener(
+  "scroll",
+  () => {
+    const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 40;
+    if (Math.abs(scrollY - lastScroll) < 8 && !atEnd) return;
+    $("me").classList.toggle("aside", scrollY > lastScroll && scrollY > 160 && !atEnd);
+    lastScroll = scrollY;
+  },
+  { passive: true },
+);
 addEventListener("scroll", followScroll, { passive: true });
 addEventListener("resize", followScroll);
 
@@ -482,7 +496,9 @@ function celebrate(item) {
   const hero = document.querySelector(".hero");
   const image = hero.querySelector("img");
   import("./landscape.js")
-    .then(async ({ startLandscape }) => {
+    .then(async ({ startLandscape, setProgress }) => {
+      lightWindows = setProgress;
+      render();
       await image.decode();
       startLandscape(hero, image, $("sleeps"));
     })
