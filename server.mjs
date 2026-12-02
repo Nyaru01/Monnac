@@ -41,6 +41,7 @@ const count = (table) => db.prepare(`SELECT count(*) AS n FROM ${table}`).get().
 
 function state() {
   return {
+    release,
     already: db.prepare("SELECT item FROM already").all().map((row) => row.item),
     extras: db.prepare("SELECT id, section, label FROM extras ORDER BY rowid").all(),
     bringing: db.prepare("SELECT item, name, note FROM bringing ORDER BY rowid").all(),
@@ -137,6 +138,8 @@ const assets = new Map(
   }),
 );
 assets.set("/", assets.get("/index.html"));
+// Changes whenever a file of the site changes: open pages compare it with their own.
+const release = createHash("sha256").update([...assets.values()].map((asset) => asset.tag).join()).digest("hex").slice(0, 12);
 
 const server = createServer(async (request, response) => {
   const send = (status, body, type = "application/json") => {
@@ -158,7 +161,7 @@ const server = createServer(async (request, response) => {
         // Message apps need absolute addresses to show a preview of the link.
         const host = /^[\w.:-]+$/.test(request.headers.host || "") ? request.headers.host : "localhost";
         const scheme = request.headers["x-forwarded-proto"] === "https" ? "https" : "http";
-        return send(200, asset.body.toString().replaceAll("__ORIGIN__", scheme + "://" + host), asset.type);
+        return send(200, asset.body.toString().replaceAll("__ORIGIN__", scheme + "://" + host).replace("__RELEASE__", release), asset.type);
       }
       response.setHeader("ETag", asset.tag);
       if (request.headers["if-none-match"] === asset.tag) {

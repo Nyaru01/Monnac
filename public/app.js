@@ -293,7 +293,7 @@ async function call(path, data) {
 }
 
 let latest = 0;
-async function refresh() {
+async function refresh(back = false) {
   if (busy || document.hidden) return;
   // Only the newest answer counts: an older one must not undo it.
   const turn = ++latest;
@@ -306,10 +306,30 @@ async function refresh() {
     $("offline").hidden = true;
     render();
     tell(news);
+    updateIfQuiet(back);
   } catch {
     $("offline").hidden = false;
   }
   render();
+}
+
+// A newer version of the site is online: reload, but never under someone's fingers.
+const release = document.querySelector('meta[name="release"]').content;
+let lastTouch = Date.now();
+for (const type of ["pointerdown", "keydown", "scroll"])
+  addEventListener(type, () => (lastTouch = Date.now()), { passive: true });
+function updateIfQuiet(back) {
+  if (!state.release || state.release === release) return;
+  if (busy || document.hidden || document.querySelector("dialog[open]") || !$("toast").hidden) return;
+  if (!back && Date.now() - lastTouch < 20000) return;
+  try {
+    // Once per version, so that a reload can never loop.
+    if (sessionStorage.getItem("release") === state.release) return;
+    sessionStorage.setItem("release", state.release);
+  } catch {
+    return;
+  }
+  location.reload();
 }
 
 // What the others have just noted, told once and shown on the line itself.
@@ -721,8 +741,10 @@ setInterval(() => {
   sleeps();
   refresh();
 }, 10000);
-document.addEventListener("visibilitychange", refresh);
-addEventListener("online", refresh);
+document.addEventListener("visibilitychange", () => refresh(true));
+// Some phones bring a page back from memory without any other signal.
+addEventListener("pageshow", (event) => event.persisted && refresh(true));
+addEventListener("online", () => refresh());
 
 // Remove the offline cache left by the first version of the site.
 navigator.serviceWorker
