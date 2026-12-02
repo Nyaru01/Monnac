@@ -28,6 +28,9 @@
   --lift: 0 1px 2px #1d2a450d, 0 18px 44px -22px #1d2a4552;
   --gutter: clamp(1rem, 4vw, 2.5rem);
 }
+/* The photo alone, should the living landscape be unavailable. */
+.dark .hero:not(.alive) img { filter: saturate(0.7) brightness(0.42) hue-rotate(8deg); }
+.dark .hero:not(.alive) .orb { background: radial-gradient(circle at 38% 36%, #fffdf2, #d9d5c5 78%); }
 body.dark {
   --snow: #101a33;
   --card: #1a2644;
@@ -110,31 +113,23 @@ h1 { min-width: 0; margin: clamp(1.4rem, 4svh, 2.6rem) 0 0; color: #fff; filter:
 .lamp { fill: #ffdf9c; filter: drop-shadow(0 0 5px #ffb347) drop-shadow(0 0 10px #ff9a2e); }
 .place { display: block; margin: -0.35em 0 0 2.1em; font-size: clamp(1.3rem, 6.4vw, 1.9rem); font-weight: 550; letter-spacing: -0.01em; line-height: 1; }
 /* The moon or the sun, and the bauble that hangs from it. */
-.sky { flex: none; display: grid; justify-items: center; width: clamp(104px, 12vw, 140px); }
-.orb { display: block; width: clamp(84px, 9vw, 116px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, #fff0d6 40%, #ffd9a6 75%, #ffb07000 100%); }
+.sky { flex: none; display: grid; justify-items: center; width: clamp(108px, 12vw, 146px); }
+.orb { display: block; width: clamp(80px, 9vw, 112px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, #fff0d6 40%, #ffd9a6 75%, #ffb07000 100%); }
 .alive .orb { background: none; }
 .ball { position: relative; display: grid; justify-items: center; padding: 0; transform-origin: 50% 0; color: #fff; }
-.thread { width: 1.5px; height: clamp(18px, 2.6vw, 34px); margin-top: -4px; background: linear-gradient(#fff5dc, #d9b56a); }
-.clasp { width: 25px; height: 18px; margin-bottom: -5px; }
-.clasp circle { fill: none; stroke: #e7bf66; stroke-width: 2.4; }
-.clasp path { fill: #d9a945; }
-.globe {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  width: clamp(88px, 9.5vw, 118px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 32% 24%, #ffffffb8 0, #ffffff00 17%),
-    radial-gradient(circle at 36% 30%, #f0705f 0, #c62f3f 44%, #7f1229 100%);
-  box-shadow: inset -7px -9px 18px #4d071a99, inset 3px 4px 8px #ffb3a159, 0 14px 26px -8px #050b1fb3;
-  font-size: clamp(0.95rem, 1.2vw, 1.12rem);
-  font-weight: 650;
-  line-height: 1;
-  text-shadow: 0 1px 5px #5a0a1e;
-}
-.globe b { font-size: clamp(2.5rem, 3.6vw, 3.3rem); font-weight: 750; letter-spacing: -0.05em; line-height: 0.92; }
+.thread { width: 2.5px; height: clamp(16px, 2.4vw, 32px); margin-top: -4px; border-radius: 2px; background: repeating-linear-gradient(-38deg, #fff0bf 0 2px, #b8812f 2px 4px); }
+.clasp { position: relative; z-index: 1; width: clamp(50px, 5.4vw, 66px); margin: -4px 0 -5px; overflow: visible; }
+.bow { fill: #f0c866; stroke: #a8742a; stroke-width: 0.8; stroke-linejoin: round; }
+.knot { fill: #ffe9a8; stroke: #a8742a; stroke-width: 0.8; }
+.cap-gold { fill: #dcae4d; }
+.ridge { fill: none; stroke: #8f5f1e; stroke-width: 1.1; opacity: 0.7; }
+.globe { position: relative; display: grid; place-items: center; width: clamp(96px, 10vw, 128px); aspect-ratio: 1; border-radius: 50%; box-shadow: 0 16px 26px -8px #050b1fb3, 0 0 34px -4px #e0455570; }
+.sphere { position: absolute; inset: 0; width: 100%; height: 100%; }
+.round .glass, .round .count { visibility: hidden; }
+.ball { touch-action: pan-y; }
+.glass { position: absolute; inset: 0; width: 100%; height: 100%; }
+.count { position: relative; display: grid; justify-items: center; margin-top: 2px; font-size: clamp(0.92rem, 1.2vw, 1.12rem); font-weight: 650; line-height: 1; text-shadow: 0 1px 4px #4a0519, 0 0 12px #4a0519; }
+.count b { background: linear-gradient(#fffdf4 34%, #ffdf9b 66%, #fff6dc); background-clip: text; -webkit-background-clip: text; color: transparent; font-size: clamp(2.35rem, 3.5vw, 3.2rem); font-weight: 780; letter-spacing: -0.05em; line-height: 0.95; text-shadow: none; filter: drop-shadow(0 1.5px 2px #4a0519); }
 .zed { position: absolute; top: 30%; right: 12%; opacity: 0; font-size: 1rem; font-weight: 700; pointer-events: none; text-shadow: 0 1px 6px #0a1430; }
 
 main { max-width: 1120px; margin-inline: auto; padding: 0 var(--gutter) 2rem; }
@@ -464,6 +459,8 @@ dialog label { display: block; margin-bottom: 0.4rem; font-weight: 600; }
   @keyframes rise-smoke { to { stroke-dashoffset: -24; } }
   .ball { animation: swing 5s ease-in-out infinite; }
   @keyframes swing { 0%, 100% { rotate: 3.5deg; } 50% { rotate: -3.5deg; } }
+  .glint { transform-box: fill-box; transform-origin: center; animation: glint 3.4s ease-in-out infinite; }
+  @keyframes glint { 0%, 70%, 100% { opacity: 0; scale: 0.4; } 84% { opacity: 1; scale: 1.9; } }
   .zed { animation: doze 4.8s ease-out infinite; }
   .zed:nth-of-type(4) { animation-delay: 0.7s; }
   .zed:nth-of-type(5) { animation-delay: 1.4s; }

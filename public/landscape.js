@@ -168,13 +168,10 @@ function moonPhase() {
 const bump = (x, centre, width) => Math.exp(-(((x - centre) / width) ** 2));
 const ramp = (x, from, to) => Math.min(1, Math.max(0, (x - from) / (to - from)));
 
-// ?heure=22 previews another time of day.
+// It is always night here; ?heure=12 still previews another time of day.
 function lightNow() {
   const asked = new URLSearchParams(location.search).get("heure");
-  const now = new Date();
-  const hour = asked !== null && Number(asked) >= 0 && Number(asked) < 24
-    ? Number(asked)
-    : now.getHours() + now.getMinutes() / 60;
+  const hour = asked !== null && Number(asked) >= 0 && Number(asked) < 24 ? Number(asked) : 23;
   return {
     night: Math.max(ramp(hour, 17.4, 19), 1 - ramp(hour, 6.8, 8.3)),
     gold: Math.min(1, bump(hour, 16.9, 1.1) + bump(hour, 8.4, 0.9)),
@@ -189,7 +186,6 @@ function tintPage() {
   afterTint();
 }
 tintPage();
-setInterval(tintPage, 60000);
 
 export function startLandscape(hero, image, sun, bell) {
   const canvas = document.createElement("canvas");

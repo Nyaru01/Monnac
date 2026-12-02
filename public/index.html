@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="release" content="__RELEASE__" />
-    <meta name="theme-color" content="#5d6f8c" />
+    <meta name="theme-color" content="#0f1a38" />
     <title>Noël à Monnac</title>
     <meta name="description" content="Les menus de Noël à Monnac, et qui apporte quoi." />
     <meta property="og:title" content="Noël à Monnac" />
@@ -21,16 +21,7 @@
     <link rel="stylesheet" href="/style.css" />
     <script type="module" src="/app.js"></script>
   </head>
-  <body>
-    <script>
-      // Set the night palette before anything is painted.
-      (function () {
-        var asked = new URLSearchParams(location.search).get("heure");
-        var now = new Date();
-        var hour = asked ? Number(asked) : now.getHours() + now.getMinutes() / 60;
-        if (hour > 18.2 || hour < 7.55) document.body.className = "dark";
-      })();
-    </script>
+  <body class="dark">
     <header class="hero">
       <img src="/monnac-hiver.jpg" alt="La campagne de Monnac sous la neige" fetchpriority="high" />
       <div id="lights" class="lights" aria-hidden="true"></div>
@@ -51,8 +42,36 @@
           <i id="orb" class="orb"></i>
           <button type="button" id="sleeps" class="ball">
             <span class="thread"></span>
-            <svg class="clasp" viewBox="0 0 30 22" aria-hidden="true"><circle cx="15" cy="6" r="4.500" /><path d="M7 11h16l1.500 10h-19Z" /></svg>
-            <span id="sleeps-count" class="globe"></span>
+            <svg class="clasp" viewBox="0 0 60 34" aria-hidden="true">
+              <path class="bow" d="M30 9C22-3 8-1 7 7s12 9 23 2Zm0 0C38-3 52-1 53 7s-12 9-23 2ZM28 9 17 23l6-1 1 5 7-17Zm4 0 11 14-6-1-1 5-7-17Z" />
+              <circle class="knot" cx="30" cy="8.500" r="3.800" />
+              <path class="cap-gold" d="M20 22c0-2 4-3.500 10-3.500S40 20 40 22l1.500 11h-23Z" />
+              <path class="ridge" d="M23.500 21.500 22.500 33M27.500 20.500 27 33M32.500 20.500 33 33M36.500 21.500 37.500 33" />
+            </svg>
+            <span class="globe">
+              <svg class="glass" viewBox="0 0 120 120" aria-hidden="true">
+              <defs>
+                <radialGradient id="g-body" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#ff8a72" /><stop offset=".3" stop-color="#d8384a" /><stop offset=".66" stop-color="#9c1731" /><stop offset="1" stop-color="#4a0519" /></radialGradient>
+                <linearGradient id="g-gold" x1="0" x2="1"><stop offset="0" stop-color="#7d4d14" /><stop offset=".22" stop-color="#f6d684" /><stop offset=".38" stop-color="#fff3c4" /><stop offset=".6" stop-color="#d49a3a" /><stop offset="1" stop-color="#6b3d0e" /></linearGradient>
+                <radialGradient id="g-rim" cx=".5" cy=".5" r=".5"><stop offset=".8" stop-color="#ffb08a" stop-opacity="0" /><stop offset=".95" stop-color="#ffb08a" stop-opacity=".5" /><stop offset="1" stop-color="#ffb08a" stop-opacity="0" /></radialGradient>
+                <linearGradient id="g-shine" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95" /><stop offset="1" stop-color="#fff" stop-opacity="0" /></linearGradient>
+                <clipPath id="g-clip"><circle cx="60" cy="60" r="58" /></clipPath>
+              </defs>
+              <circle cx="60" cy="60" r="58" fill="url(#g-body)" />
+              <g clip-path="url(#g-clip)">
+                <g fill="none" stroke="#ffe0c8" stroke-width="1.1" stroke-linecap="round"><path transform="translate(22 62) scale(1.05)" d="M0 0L7.00 0.00M3.60 0.00L5.11 2.28M3.60 0.00L5.11 -2.28M0 0L3.50 6.06M1.80 3.12L0.58 5.57M1.80 3.12L4.53 3.29M0 0L-3.50 6.06M-1.80 3.12L-4.53 3.29M-1.80 3.12L-0.58 5.57M0 0L-7.00 0.00M-3.60 0.00L-5.11 -2.28M-3.60 0.00L-5.11 2.28M0 0L-3.50 -6.06M-1.80 -3.12L-0.58 -5.57M-1.80 -3.12L-4.53 -3.29M0 0L3.50 -6.06M1.80 -3.12L4.53 -3.29M1.80 -3.12L0.58 -5.57" opacity="0.3" /><path transform="translate(98 60) scale(0.9)" d="M0 0L7.00 0.00M3.60 0.00L5.11 2.28M3.60 0.00L5.11 -2.28M0 0L3.50 6.06M1.80 3.12L0.58 5.57M1.80 3.12L4.53 3.29M0 0L-3.50 6.06M-1.80 3.12L-4.53 3.29M-1.80 3.12L-0.58 5.57M0 0L-7.00 0.00M-3.60 0.00L-5.11 -2.28M-3.60 0.00L-5.11 2.28M0 0L-3.50 -6.06M-1.80 -3.12L-0.58 -5.57M-1.80 -3.12L-4.53 -3.29M0 0L3.50 -6.06M1.80 -3.12L4.53 -3.29M1.80 -3.12L0.58 -5.57" opacity="0.22" /><path transform="translate(40 17) scale(0.75)" d="M0 0L7.00 0.00M3.60 0.00L5.11 2.28M3.60 0.00L5.11 -2.28M0 0L3.50 6.06M1.80 3.12L0.58 5.57M1.80 3.12L4.53 3.29M0 0L-3.50 6.06M-1.80 3.12L-4.53 3.29M-1.80 3.12L-0.58 5.57M0 0L-7.00 0.00M-3.60 0.00L-5.11 -2.28M-3.60 0.00L-5.11 2.28M0 0L-3.50 -6.06M-1.80 -3.12L-0.58 -5.57M-1.80 -3.12L-4.53 -3.29M0 0L3.50 -6.06M1.80 -3.12L4.53 -3.29M1.80 -3.12L0.58 -5.57" opacity="0.4" /><path transform="translate(80 17) scale(0.6)" d="M0 0L7.00 0.00M3.60 0.00L5.11 2.28M3.60 0.00L5.11 -2.28M0 0L3.50 6.06M1.80 3.12L0.58 5.57M1.80 3.12L4.53 3.29M0 0L-3.50 6.06M-1.80 3.12L-4.53 3.29M-1.80 3.12L-0.58 5.57M0 0L-7.00 0.00M-3.60 0.00L-5.11 -2.28M-3.60 0.00L-5.11 2.28M0 0L-3.50 -6.06M-1.80 -3.12L-0.58 -5.57M-1.80 -3.12L-4.53 -3.29M0 0L3.50 -6.06M1.80 -3.12L4.53 -3.29M1.80 -3.12L0.58 -5.57" opacity="0.26" /><path transform="translate(60 108) scale(0.75)" d="M0 0L7.00 0.00M3.60 0.00L5.11 2.28M3.60 0.00L5.11 -2.28M0 0L3.50 6.06M1.80 3.12L0.58 5.57M1.80 3.12L4.53 3.29M0 0L-3.50 6.06M-1.80 3.12L-4.53 3.29M-1.80 3.12L-0.58 5.57M0 0L-7.00 0.00M-3.60 0.00L-5.11 -2.28M-3.60 0.00L-5.11 2.28M0 0L-3.50 -6.06M-1.80 -3.12L-0.58 -5.57M-1.80 -3.12L-4.53 -3.29M0 0L3.50 -6.06M1.80 -3.12L4.53 -3.29M1.80 -3.12L0.58 -5.57" opacity="0.3" /></g>
+                <path d="M7 34Q60 52 113 34" fill="none" stroke="url(#g-gold)" stroke-width="4.6" />
+                <path d="M11 88Q60 110 109 88" fill="none" stroke="url(#g-gold)" stroke-width="4.6" />
+                <g fill="url(#g-gold)"><circle cx="12.3" cy="27.0" r="0.77" /><circle cx="13.2" cy="28.6" r="0.95" /><circle cx="15.9" cy="30.1" r="1.12" /><circle cx="20.3" cy="31.4" r="1.28" /><circle cx="26.3" cy="32.7" r="1.43" /><circle cx="33.5" cy="33.7" r="1.54" /><circle cx="41.7" cy="34.4" r="1.63" /><circle cx="50.7" cy="34.8" r="1.68" /><circle cx="60.0" cy="35.0" r="1.70" /><circle cx="69.3" cy="34.8" r="1.68" /><circle cx="78.3" cy="34.4" r="1.63" /><circle cx="86.5" cy="33.7" r="1.54" /><circle cx="93.7" cy="32.7" r="1.43" /><circle cx="99.7" cy="31.4" r="1.28" /><circle cx="104.1" cy="30.1" r="1.12" /><circle cx="106.8" cy="28.6" r="0.95" /><circle cx="107.7" cy="27.0" r="0.77" /><circle cx="13.8" cy="95.0" r="0.77" /><circle cx="14.9" cy="96.8" r="0.97" /><circle cx="18.3" cy="98.5" r="1.17" /><circle cx="23.8" cy="100.0" r="1.35" /><circle cx="31.2" cy="101.3" r="1.50" /><circle cx="39.9" cy="102.2" r="1.61" /><circle cx="49.7" cy="102.8" r="1.68" /><circle cx="60.0" cy="103.0" r="1.70" /><circle cx="70.3" cy="102.8" r="1.68" /><circle cx="80.1" cy="102.2" r="1.61" /><circle cx="88.8" cy="101.3" r="1.50" /><circle cx="96.2" cy="100.0" r="1.35" /><circle cx="101.7" cy="98.5" r="1.17" /><circle cx="105.1" cy="96.8" r="0.97" /><circle cx="106.2" cy="95.0" r="0.77" /></g>
+                <circle cx="60" cy="60" r="58" fill="url(#g-rim)" />
+              </g>
+              <path d="M19 47C20 29 33 14 51 10c6-1 8 3 3 6C41 22 33 31 29 46c-2 7-10 8-10 1Z" fill="url(#g-shine)" />
+              <ellipse cx="25" cy="62" rx="2.600" ry="5" fill="#fff" opacity=".4" transform="rotate(10 25 62)" />
+              <path d="M84 104c8-5 14-12 18-21" fill="none" stroke="#ffc7a0" stroke-width="2.600" stroke-linecap="round" opacity=".5" />
+              <circle class="glint" cx="34" cy="25" r="2.200" fill="#fff" />
+            </svg>
+              <span id="sleeps-count" class="count"></span>
+            </span>
             <span class="zed" aria-hidden="true">z</span><span class="zed" aria-hidden="true">z</span><span class="zed" aria-hidden="true">z</span>
           </button>
         </div>

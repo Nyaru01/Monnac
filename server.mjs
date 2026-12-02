@@ -123,7 +123,7 @@ const types = {
   ".txt": "text/plain; charset=utf-8",
 };
 const files = [
-  "index.html", "style.css", "app.js", "menus.js", "food.js", "landscape.js", "sw.js", "manifest.webmanifest",
+  "index.html", "style.css", "app.js", "menus.js", "food.js", "landscape.js", "bauble.js", "sw.js", "manifest.webmanifest",
   "monnac-hiver.jpg", "fonts/dm-sans.woff2", "fonts/OFL-DM-Sans.txt",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png",
 ];
