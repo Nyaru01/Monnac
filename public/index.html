@@ -62,8 +62,11 @@
         <progress id="progress" class="hidden" value="0" max="1" aria-labelledby="progress-text"></progress>
         <div class="tools">
           <p id="progress-text" class="hidden" aria-live="polite"></p>
+          <div id="only-left" class="filter" role="group" aria-label="Plats affichés" hidden>
+            <button type="button" data-left="" aria-pressed="true">Tout <b></b></button>
+            <button type="button" data-left="1" aria-pressed="false">À prendre <b></b></button>
+          </div>
           <button type="button" id="family" class="family" aria-haspopup="dialog" hidden></button>
-          <button type="button" id="only-left" class="only-left" aria-pressed="false" hidden></button>
         </div>
       </div>
       <nav id="jump" aria-label="Aller à un repas"></nav>

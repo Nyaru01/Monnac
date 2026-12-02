@@ -154,9 +154,12 @@ function render() {
   greet();
   lightWindows(loaded ? done / all.length : 0);
   renderFamily();
-  $("only-left").hidden = !loaded || (!onlyLeft && (!done || done === all.length));
-  $("only-left").setAttribute("aria-pressed", onlyLeft);
-  $("only-left").textContent = onlyLeft ? "Tout voir" : "Il en reste " + (all.length - done);
+  $("only-left").hidden = !loaded;
+  for (const button of $("only-left").children) {
+    const left = Boolean(button.dataset.left);
+    button.setAttribute("aria-pressed", left === onlyLeft);
+    button.lastElementChild.textContent = left ? all.length - done : all.length;
+  }
   $("me").hidden = !me;
   const mine = state.bringing.filter((row) => isMe(row.name)).length;
   $("me").innerHTML = me ? bubble(me) + "<span>Ma liste</span><b>" + mine + "</b>" : "";
@@ -179,7 +182,8 @@ function renderFamily() {
   const lists = familyLists();
   const html =
     `<span class="pile">${lists.slice(0, 2).map(({ name }) => bubble(name)).join("")}</span>` +
-    (lists.length > 1 ? lists.length + " personnes" : lists.length + " personne");
+    "Qui ?";
+  $("family").setAttribute("aria-label", "Qui apporte quoi, " + lists.length + (lists.length > 1 ? " personnes" : " personne"));
   if (html !== paintedFamily) $("family").innerHTML = paintedFamily = html;
   $("family").hidden = !loaded || !lists.length;
 }
@@ -205,8 +209,10 @@ $("family").addEventListener("click", () => {
   $("mine").focus();
   $("mine").scrollTop = 0;
 });
-$("only-left").addEventListener("click", () => {
-  onlyLeft = !onlyLeft;
+$("only-left").addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  onlyLeft = Boolean(button.dataset.left);
   render();
 });
 

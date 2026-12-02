@@ -172,9 +172,12 @@ main { max-width: 1120px; margin-inline: auto; padding: 0 var(--gutter) 2rem; }
 }
 .tools button:hover { background: var(--raise); }
 .tools .family { padding-left: 0.45rem; }
+.filter { display: flex; padding: 3px; border-radius: 99px; background: var(--card); box-shadow: 0 0 0 1px var(--hair); }
+.tools .filter button { min-height: 44px; padding: 0 0.85rem; background: none; box-shadow: none; color: var(--soft); gap: 0.35rem; }
+.tools .filter button:hover { background: var(--raise); }
+.tools .filter b { font-weight: 600; opacity: 0.75; font-variant-numeric: tabular-nums; }
+.tools .filter button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
 .family .bubble { width: 33px; height: 33px; font-size: 0.88rem; }
-.tools .only-left { color: var(--clem); }
-.tools .only-left[aria-pressed="true"] { background: var(--clem-fill); color: #fff; }
 
 /* Les moments du séjour, sur une barre de verre. */
 #jump {
@@ -461,4 +464,11 @@ dialog label { display: block; margin-bottom: 0.4rem; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { transition: none !important; }
+}
+.tools .family { min-height: 50px; }
+@media (max-width: 400px) {
+  .tools { gap: 0.3rem; }
+  .tools .filter button { padding: 0 0.75rem; }
+  .tools .family { padding-right: 0.8rem; }
+  .family .bubble + .bubble { display: none; }
 }
