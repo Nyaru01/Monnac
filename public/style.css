@@ -79,6 +79,44 @@ button:disabled { cursor: default; }
   margin-inline: auto;
   padding: clamp(4.8rem, 8svh, 5.2rem) var(--gutter) 0;
 }
+h1 { flex: 0 1 auto; min-width: 0; color: #fff; filter: drop-shadow(0 2px 10px #0e1a3a8c); }
+.lettering { display: block; width: clamp(170px, 55vw, 272px); height: auto; overflow: visible; }
+.lamp { fill: #ffdf9c; filter: drop-shadow(0 0 5px #ffb347) drop-shadow(0 0 10px #ff9a2e); }
+.place { display: block; margin: -0.35em 0 0 2.1em; font-size: clamp(1.3rem, 6.4vw, 1.9rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
+.sun { background: none; }
+.hero img {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: calc(100% - 20px);
+  object-fit: cover;
+  object-position: 62% 100%;
+  filter: saturate(1.3) brightness(1.16);
+}
+/* Depth behind the title, evening glow, and snow haze above the hills. */
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(0deg, var(--snow) 8%, transparent 42%),
+    linear-gradient(180deg, #16233fb0 0, #22365f73 42%, #2a3f6b00 68%);
+}
+.hill { color: var(--snow); position: absolute; inset: auto 0 -1px; z-index: -1; display: block; width: 100%; height: clamp(86px, 13vw, 150px); }
+.alive.hero::after { background: linear-gradient(0deg, var(--snow) 5%, transparent 30%); }
+.lights { position: absolute; inset: 0 0 auto; overflow: hidden; pointer-events: none; }
+.lights svg { display: block; }
+.hero-text {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding: clamp(4.8rem, 8svh, 5.2rem) var(--gutter) 0;
+}
 h1 { text-shadow: 0 2px 22px #101d3d99; font-size: clamp(4.4rem, 8vw, 5.8rem); font-weight: 900; line-height: 0.86; letter-spacing: -0.06em; }
 h1 span { display: block; margin-top: 0.2em; font-size: 0.5em; font-weight: 650; letter-spacing: -0.04em; line-height: 1; }
 .sun {
@@ -116,6 +154,7 @@ h1 span { display: block; margin-top: 0.2em; font-size: 0.5em; font-weight: 650;
 }
 .me.aside:not(:focus-visible) { transform: translateY(96px); }
 .me:hover { background: #314366; }
+.me { white-space: nowrap; }
 .me b { color: #ffc59f; }
 .bubble {
   display: inline-grid;
@@ -315,6 +354,13 @@ dialog:focus { outline: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   dialog[open] { animation: rise 0.25s cubic-bezier(0.2, 0.8, 0.3, 1); }
+  .lettering path { stroke-dasharray: 1; animation: write 1.1s ease-in-out backwards; }
+  .lettering path + path { animation-duration: 1.5s; animation-delay: 0.85s; }
+  @keyframes write { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } }
+  .lamp { animation: glow 0.5s 2.3s backwards; }
+  .lamp + .lamp { animation-delay: 2.5s; }
+  .place { animation: glow 0.7s 2s backwards; }
+  @keyframes glow { from { opacity: 0; } }
   .lights g { animation: twinkle 4s ease-in-out infinite; }
   @keyframes twinkle { 50% { opacity: 0.55; } }
   @keyframes rise { from { translate: 0 40px; } }
