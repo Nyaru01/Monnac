@@ -106,8 +106,8 @@ progress::-webkit-progress-bar { background: #d5deea; }
 progress::-webkit-progress-value { border-radius: 9px; background: var(--pine); transition: width 0.4s; }
 progress::-moz-progress-bar { border-radius: 9px; background: var(--pine); }
 
-.tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1rem; }
-.tools button { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 46px; padding: 0.25rem 0.95rem; font-size: 1rem; white-space: nowrap; border-radius: 99px; background: #fff; font-weight: 600; }
+.tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin-top: 1rem; }
+.tools button { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 46px; padding: 0.25rem 0.8rem; font-size: 0.97rem; white-space: nowrap; border-radius: 99px; background: #fff; font-weight: 600; }
 .tools button:hover { background: #f5f8fc; }
 .tools .family { padding-left: 0.5rem; }
 .pile { display: inline-flex; }
