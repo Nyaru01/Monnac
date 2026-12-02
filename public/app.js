@@ -150,6 +150,8 @@ function render() {
   if ($("progress-text").textContent !== text) $("progress-text").textContent = text;
   $("progress").max = all.length;
   $("progress").value = done;
+  hangString(all.map(([id]) => isFound(id)));
+  greet();
   lightWindows(loaded ? done / all.length : 0);
   renderFamily();
   $("only-left").hidden = !loaded || (!onlyLeft && (!done || done === all.length));
@@ -207,6 +209,45 @@ $("only-left").addEventListener("click", () => {
   onlyLeft = !onlyLeft;
   render();
 });
+
+function greet() {
+  const asked = Number(new URLSearchParams(location.search).get("heure") ?? NaN);
+  const hour = asked >= 0 ? asked : new Date().getHours();
+  const word = hour < 5 || hour >= 18 ? "Bonsoir" : "Bonjour";
+  const text = me ? word + " " + me[0].toLocaleUpperCase("fr-FR") + me.slice(1) : word + " la famille";
+  if ($("hello").textContent !== text) $("hello").textContent = text;
+}
+
+// One bulb per dish, in the order of the page: it lights up when the dish is found.
+let strung = [];
+let strungWidth = 0;
+function hangString(found) {
+  const width = $("string").clientWidth;
+  if (!width || (width === strungWidth && found.join() === strung.join())) return;
+  const before = width === strungWidth && strung.length ? strung : null;
+  const tints = ["#ffd27d", "#ff9a5c", "#fff0c4", "#86d8b5", "#ffaa98"];
+  const swags = width > 420 ? 3 : 2;
+  const span = width / swags;
+  const dip = 20;
+  let wire = "M0 8";
+  for (let s = 0; s < swags; s++) wire += `Q${(s + 0.5) * span} ${8 + dip * 2} ${(s + 1) * span} 8`;
+  const size = Math.min(1.25, width / found.length / 10.4);
+  const bulbs = found
+    .map((lit, i) => {
+      const x = ((i + 0.5) / found.length) * width;
+      const t = (x % span) / span;
+      const y = 8 + dip * 4 * t * (1 - t);
+      const fresh = lit && before && !before[i];
+      return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${size.toFixed(2)})"><g class="bulb${lit ? " lit" : ""}${fresh ? " fresh" : ""}" ${lit ? `style="color:${tints[i % tints.length]}"` : ""}><circle r="10" cy="10" class="halo"/><path d="M0 2c5 4 5.500 12 0 16-5.500-4-5-12 0-16Z" class="glass"/><rect x="-2" y="-1.500" width="4" height="4.500" rx="1" class="cap"/></g></g>`;
+    })
+    .join("");
+  $("string").innerHTML = `<svg width="${width}" height="58"><path d="${wire}" class="wire"/>${bulbs}</svg>`;
+  strung = found;
+  strungWidth = width;
+}
+new ResizeObserver(() => {
+  if ($("string").clientWidth !== strungWidth) render();
+}).observe($("string"));
 
 function toast(text, undo) {
   const box = $("toast");

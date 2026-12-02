@@ -125,15 +125,20 @@ h1 { min-width: 0; color: #fff; filter: drop-shadow(0 2px 10px #0e1a3a8c); }
 .alive .sun { background: none; }
 .sun b { font-size: clamp(2.7rem, 4.6vw, 4rem); font-weight: 700; letter-spacing: -0.05em; line-height: 0.95; }
 
-main { max-width: 1120px; margin-inline: auto; padding: 0 var(--gutter) 8rem; }
+main { max-width: 1120px; margin-inline: auto; padding: 0 var(--gutter) 2rem; }
 .intro { position: relative; display: grid; justify-items: center; max-width: 520px; margin: -1.2rem auto 0; text-align: center; }
 .lead { font-size: clamp(1.28rem, 5.6vw, 1.75rem); font-weight: 650; letter-spacing: -0.03em; line-height: 1.2; text-wrap: balance; }
-.hint { margin-top: 0.35rem; color: var(--soft); text-wrap: balance; }
-#progress-text { min-height: 1.45em; margin: 1.1rem 0 0.5rem; font-size: 0.95rem; font-weight: 600; }
-progress { width: min(100%, 320px); height: 6px; border: 0; border-radius: 9px; overflow: hidden; background: var(--hair); appearance: none; }
-progress::-webkit-progress-bar { background: var(--hair); }
-progress::-webkit-progress-value { border-radius: 9px; background: linear-gradient(90deg, #f0913f, #ffcb77); transition: width 0.5s; }
-progress::-moz-progress-bar { border-radius: 9px; background: linear-gradient(90deg, #f0913f, #ffcb77); }
+.hello { color: var(--clem); font-size: 1.08rem; font-weight: 600; }
+.string { width: 100%; height: 58px; margin-top: 1.1rem; }
+.string svg { display: block; overflow: visible; }
+.wire { fill: none; stroke: var(--field); stroke-width: 1.2; }
+.bulb .halo { fill: none; }
+.bulb .glass { fill: color-mix(in srgb, var(--field) 34%, var(--snow)); }
+.string .cap { fill: var(--field); }
+.bulb.lit .glass { fill: currentColor; stroke: #b4641f; stroke-width: 0.8; }
+.bulb.lit .halo { fill: currentColor; opacity: 0.38; }
+.dark .bulb.lit .glass { stroke: none; }
+#progress-text { min-height: 1.45em; margin-top: 0.4rem; color: var(--soft); font-size: 0.97rem; font-weight: 550; }
 
 .bubble {
   display: inline-grid;
@@ -150,7 +155,7 @@ progress::-moz-progress-bar { border-radius: 9px; background: linear-gradient(90
 .pile { display: inline-flex; }
 .pile .bubble { box-shadow: 0 0 0 2px var(--card); }
 .pile .bubble + .bubble { margin-left: -0.18em; }
-.tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1.4rem; }
+.tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1.1rem; }
 .tools button {
   display: inline-flex;
   align-items: center;
@@ -268,9 +273,33 @@ li + li .line::before { content: ""; position: absolute; top: -1px; right: 0.9re
   section { display: inline-block; width: 100%; }
 }
 
-.share { display: grid; justify-items: center; gap: 1.1rem; margin-top: 2.8rem; text-align: center; }
-.share p { font-size: 1.4rem; font-weight: 650; letter-spacing: -0.03em; }
-.share button, .main {
+.farewell { position: relative; display: grid; justify-items: center; gap: 1.1rem; margin-top: 2.4rem; padding: 0 var(--gutter); overflow: hidden; text-align: center; }
+.farewell p { font-size: clamp(1.6rem, 6vw, 2.2rem); font-weight: 650; letter-spacing: -0.035em; }
+.farewell svg { display: block; width: calc(100% + 2 * var(--gutter)); height: clamp(260px, 34vw, 400px); margin-top: -0.6rem; }
+.far { fill: #dfe7f1; }
+.middle { fill: #f3f6fb; }
+.near { fill: #fff; }
+.fir { fill: #2d6b5a; }
+.farewell .cap { fill: #fff; }
+.trunk { fill: #6d4a34; }
+.wall { fill: #a8663f; }
+.roof { fill: #fff; stroke: #e2e9f2; stroke-width: 1; }
+.chimney { fill: #7a4632; }
+.window { fill: #ffd27d; }
+.bar { fill: none; stroke: #7a4632; stroke-width: 2.2; }
+.smoke { fill: none; stroke: #c3cede; stroke-width: 4; stroke-linecap: round; }
+.dark .far { fill: #17233f; }
+.dark .middle { fill: #1e2c50; }
+.dark .near { fill: #263761; }
+.dark .fir { fill: #123a3d; }
+.dark .farewell .cap, .dark .roof { fill: #c3d0ee; stroke: none; }
+.dark .trunk { fill: #2c2530; }
+.dark .wall { fill: #57364a; }
+.dark .chimney { fill: #402a3c; }
+.dark .bar { stroke: #402a3c; }
+.dark .window { filter: drop-shadow(0 0 9px #ffb347); }
+.dark .smoke { stroke: #3b4a74; }
+.farewell button, .main {
   min-height: 56px;
   padding: 0.5rem 1.9rem;
   border-radius: 99px;
@@ -280,7 +309,7 @@ li + li .line::before { content: ""; position: absolute; top: -1px; right: 0.9re
   font-weight: 650;
   transition: filter 0.2s;
 }
-.share button:hover, .main:hover { filter: brightness(0.92); }
+.farewell button:hover, .main:hover { filter: brightness(0.92); }
 .me {
   position: fixed;
   z-index: 4;
@@ -389,6 +418,10 @@ dialog label { display: block; margin-bottom: 0.4rem; font-weight: 600; }
   .lamp + .lamp { animation-delay: 2.5s; }
   .place { animation: glow 0.7s 2s backwards; }
   .lights g { animation: twinkle 4s ease-in-out infinite; }
+  .bulb.fresh { animation: light 0.9s cubic-bezier(0.2, 1.6, 0.4, 1); }
+  @keyframes light { from { scale: 0.2; } 55% { scale: 2; } }
+  .smoke { stroke-dasharray: 5 7; animation: rise-smoke 3s linear infinite; }
+  @keyframes rise-smoke { to { stroke-dashoffset: -24; } }
   dialog[open] { animation: rise 0.3s cubic-bezier(0.2, 0.8, 0.3, 1); }
   @keyframes write { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } }
   @keyframes glow { from { opacity: 0; } }
