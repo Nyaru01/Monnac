@@ -274,6 +274,15 @@ dialog label { display: block; margin-bottom: 0.4rem; font-weight: 600; }
 #mine-list input { display: block; width: 100%; min-height: 46px; margin-top: 0.35rem; padding: 0.4rem 0.9rem; border: 1.5px solid #8592a9; border-radius: 14px; background: #fff; font-weight: 400; }
 ::placeholder { color: #66738c; opacity: 1; }
 .main { width: 100%; }
+.takers { display: grid; gap: 0.2rem; margin-bottom: 1rem; }
+.takers:empty { display: none; }
+.takers li { display: flex; align-items: center; gap: 0.7rem; min-height: 52px; font-weight: 600; }
+.takers li > span:not(.bubble) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.takers .bubble { width: 36px; height: 36px; font-size: 1rem; }
+.takers button, [data-drop] { min-height: 44px; padding: 0 0.9rem; border-radius: 99px; background: #fdeaec; color: #a8243a; font-weight: 650; }
+.takers button:hover, [data-drop]:hover { background: #f9d5da; }
+#mine-list li:has([data-drop]) { grid-template-columns: 46px minmax(0, 1fr) auto; align-items: end; }
+#mine-list li:has([data-drop]) .food { align-self: center; }
 .choices { display: grid; gap: 0.7rem; }
 .choices button { min-height: 60px; font-size: 1.12rem; }
 .second { border-radius: 99px; background: var(--pine-tint); color: var(--pine); font-weight: 700; }

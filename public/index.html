@@ -57,11 +57,12 @@
     <dialog id="choice" aria-labelledby="choice-title">
       <form method="dialog">
         <h2 id="choice-title"></h2>
+        <ul id="choice-people" class="takers"></ul>
         <div class="choices">
-          <button type="button" class="main" data-choice="bring">Je l’apporte</button>
-          <button type="button" class="second" data-choice="already">On l’a déjà</button>
+          <button type="button" class="main" data-choice="bring" id="choice-bring"></button>
+          <button type="button" class="second" data-choice="already" id="choice-already">On l’a déjà</button>
         </div>
-        <button type="button" class="quiet" data-close>Annuler</button>
+        <button type="button" class="quiet" data-close>Fermer</button>
       </form>
     </dialog>
 

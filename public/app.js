@@ -54,7 +54,7 @@ function line([id, label]) {
       data-item="${esc(id)}" aria-pressed="${mine || there}" ${loaded ? "" : "disabled"}>
     <span class="food">${picture(id)}</span>
     <span class="what"><span class="label">${esc(label)}</span>${rows.length || there ? `<span class="people">${there ? '<span class="person">On l’a déjà</span>' : ""}${people(rows)}</span>` : ""}</span>
-    <span class="tap" aria-hidden="true"></span><span class="hidden">${mine ? "Tu l’apportes, touche pour annuler" : there ? "Touche pour annuler" : rows.length ? "Choisir" : "Personne pour l’instant, choisir"}</span>
+    <span class="tap" aria-hidden="true"></span><span class="hidden">${mine ? "Tu l’apportes, modifier" : rows.length || there ? "Modifier" : "Personne pour l’instant, choisir"}</span>
   </button></li>`;
 }
 
@@ -264,7 +264,7 @@ function openMine() {
         .map(({ item, note }) => {
           const { label } = known.get(item);
           return `<li><span class="food">${picture(item)}</span><label>${esc(label)}
-            <input data-note="${esc(item)}" maxlength="40" value="${esc(note || "")}" placeholder="Combien ? (facultatif)" autocomplete="off" enterkeyhint="done" /></label></li>`;
+            <input data-note="${esc(item)}" maxlength="40" value="${esc(note || "")}" placeholder="Combien ?" autocomplete="off" enterkeyhint="done" /></label><button type="button" data-drop="${esc(item)}" aria-label="Retirer ${esc(label)}">Retirer</button></li>`;
         })
         .join("") +
       "</ul>"
@@ -279,6 +279,13 @@ $("me").addEventListener("click", openMine);
 $("mine-list").addEventListener("change", (event) => {
   const { note } = event.target.dataset;
   if (note) send("note", { item: note, name: me, note: event.target.value });
+});
+$("mine-list").addEventListener("click", (event) => {
+  const { drop } = event.target.dataset;
+  if (!drop) return;
+  const { label } = labels().get(drop);
+  $("mine").close();
+  setBringing(drop, label, false, me);
 });
 $("change-name").addEventListener("click", () => {
   $("mine").close();
@@ -301,40 +308,53 @@ $("sections").addEventListener("click", async (event) => {
   const button = event.target.closest("button");
   if (!button) return;
   const { item, add } = button.dataset;
+  if (!item && !add) return;
   const label = item && button.querySelector(".label").textContent;
-  if (item && isThere(item) && !rowsFor(item).some((row) => isMe(row.name)))
-    return setAlready(item, label, false);
-  if (item && !rowsFor(item).some((row) => isMe(row.name))) {
-    const choice = await ask(label);
-    if (choice === "already") return setAlready(item, label, true);
-    if (choice !== "bring") return;
-    if (!(await ensureName())) return;
-    // Choosing a name may reveal that this person already brings it.
-    if (rowsFor(item).some((row) => isMe(row.name))) return toast("C’est déjà dans ta liste.");
-    return setBringing(item, label, true);
-  }
+  if (item) return choose(item, label);
   if (!(await ensureName())) return;
-  if (add) {
+  {
     const section = sections.find(({ id }) => id === add);
     $("add-form").dataset.section = add;
     $("add-where").textContent = section.title + ", " + section.when.toLocaleLowerCase("fr-FR");
     $("add-label").value = "";
     return $("add").showModal();
   }
-  setBringing(item, label, !rowsFor(item).some((row) => isMe(row.name)));
 });
 
-function ask(label) {
+// One sheet per line: who brings it, a way out for each, and what can be added.
+async function choose(item, label) {
+  const rows = rowsFor(item);
+  const mine = rows.some((row) => isMe(row.name));
+  const there = isThere(item);
   $("choice-title").textContent = label;
-  $("choice").returnValue = "";
-  $("choice").showModal();
-  return new Promise((resolve) => {
+  $("choice-people").innerHTML =
+    (there ? '<li><span>On l’a déjà</span><button type="button" data-choice="not-already">Retirer</button></li>' : "") +
+    rows
+      .map(
+        ({ name, note }) =>
+          `<li>${bubble(name)}<span>${esc(shown(name))}${note ? ", " + esc(note) : ""}</span><button type="button" data-remove="${esc(name)}" aria-label="Retirer ${esc(shown(name))}">Retirer</button></li>`,
+      )
+      .join("");
+  $("choice-bring").hidden = mine;
+  $("choice-bring").textContent = rows.length || there ? "J’en apporte aussi" : "Je l’apporte";
+  $("choice-already").hidden = there || mine;
+  const answer = await new Promise((resolve) => {
+    $("choice").returnValue = "";
     $("choice").addEventListener("close", () => resolve($("choice").returnValue), { once: true });
+    $("choice").showModal();
   });
+  if (answer === "already") return setAlready(item, label, true);
+  if (answer === "not-already") return setAlready(item, label, false);
+  if (answer.startsWith("remove:")) return setBringing(item, label, false, answer.slice(7));
+  if (answer !== "bring" || !(await ensureName())) return;
+  // Choosing a name may reveal that this person already brings it.
+  if (rowsFor(item).some((row) => isMe(row.name))) return toast("C’est déjà dans ta liste.");
+  setBringing(item, label, true, me);
 }
 $("choice").addEventListener("click", (event) => {
-  const { choice } = event.target.dataset;
-  if (choice) $("choice").close(choice);
+  const { choice, remove } = event.target.dataset;
+  if (remove) $("choice").close("remove:" + remove);
+  else if (choice) $("choice").close(choice);
 });
 
 function setAlready(item, label, on, undone) {
@@ -351,11 +371,13 @@ function setAlready(item, label, on, undone) {
   send("already", { item, on });
 }
 
-function setBringing(item, label, on, undone) {
+function setBringing(item, label, on, name, undone, note = "") {
+  const same = (row) => row.item === item && keyOf(row.name) === keyOf(name);
+  const before = state.bringing.find(same);
   // Show the change at once; the server's answer then confirms it.
   state.bringing = on
-    ? [...state.bringing, { item, name: me, note: "" }]
-    : state.bringing.filter((row) => row.item !== item || !isMe(row.name));
+    ? [...state.bringing, { item, name, note }]
+    : state.bringing.filter((row) => !same(row));
   render();
   if (on) celebrate(item);
   const fixed = sections.some((section) => section.items.some(([id]) => id === item));
@@ -363,10 +385,12 @@ function setBringing(item, label, on, undone) {
   if (undone) toast("C’est annulé.");
   else
     toast(
-      on ? "Merci " + me + " ! Tu apportes : " + label : "Retiré : " + label,
-      (on || fixed) && (() => setBringing(item, label, !on, true)),
+      on ? "Merci " + name + " ! Tu apportes : " + label : "Retiré : " + label,
+      (on || fixed) && (() => setBringing(item, label, !on, name, true, before?.note)),
     );
-  send("toggle", { item, name: me, on });
+  send("toggle", { item, name, on }).then(() => {
+    if (on && note) send("note", { item, name, note });
+  });
 }
 
 $("add-form").addEventListener("submit", (event) => {
