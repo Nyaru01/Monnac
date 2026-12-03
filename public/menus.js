@@ -78,7 +78,6 @@ export const sections = [
       ["cafe", "Café"],
       ["the", "Thé"],
       ["chocolat-chaud", "Chocolat chaud"],
-      ["danette", "Danette extra noir pour Virgil"],
     ],
   },
 ];
