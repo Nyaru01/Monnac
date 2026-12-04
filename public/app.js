@@ -549,6 +549,10 @@ async function choose(item, label) {
   $("choice-title").textContent = label;
   const meal = sections.find((section) => itemsOf(section).some(([id]) => id === item));
   $("choice-where").textContent = meal ? meal.title + " · " + meal.when.toLocaleLowerCase("fr-FR") : "";
+  // The sky of the meal, as on its card: same colours, same moon or sun, same snow.
+  const card = meal && document.getElementById(meal.id);
+  $("choice-scene").style.setProperty("--scene", card ? getComputedStyle(card).getPropertyValue("--scene") : "linear-gradient(112deg, #15224a, #34497f)");
+  $("choice-scene").innerHTML = (meal ? moment(meal.id) : "") + drift;
   $("choice-status").textContent = rows.length || there ? "" : "Personne ne l’apporte encore";
   $("choice-people").innerHTML =
     (there ? '<li><span>On l’a déjà</span><button type="button" data-choice="not-already">Retirer</button></li>' : "") +
