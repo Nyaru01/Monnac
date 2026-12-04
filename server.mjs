@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { readFile, unlink, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -8,7 +9,9 @@ import { promised, sections } from "./public/menus.js";
 
 const port = Number(process.env.PORT) || 3000;
 const folder = process.env.RAILWAY_VOLUME_MOUNT_PATH || "data";
-mkdirSync(folder, { recursive: true });
+const photoFolder = join(folder, "photos");
+const backupFolder = join(folder, "sauvegardes");
+for (const path of [folder, photoFolder, backupFolder]) mkdirSync(path, { recursive: true });
 const db = new DatabaseSync(join(folder, "noel.sqlite"));
 db.exec(`
   PRAGMA journal_mode = WAL;
@@ -17,6 +20,14 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS bringing (
     item TEXT NOT NULL, person TEXT NOT NULL, name TEXT NOT NULL,
     note TEXT NOT NULL DEFAULT '', PRIMARY KEY (item, person)
+  );
+  CREATE TABLE IF NOT EXISTS history (
+    at INTEGER NOT NULL, who TEXT NOT NULL, action TEXT NOT NULL,
+    item TEXT NOT NULL, label TEXT NOT NULL, target TEXT NOT NULL DEFAULT ''
+  );
+  CREATE TABLE IF NOT EXISTS photos (
+    id TEXT PRIMARY KEY, person TEXT NOT NULL, name TEXT NOT NULL,
+    at INTEGER NOT NULL, width INTEGER NOT NULL, height INTEGER NOT NULL
   );
 `);
 
@@ -35,9 +46,26 @@ if (db.prepare("PRAGMA user_version").get().user_version === 0) {
   db.exec("PRAGMA user_version = 1");
 }
 
-const fixedItems = new Set(sections.flatMap((s) => s.items.map(([id]) => id)));
+const fixedLabels = new Map(sections.flatMap((s) => s.items));
 const sectionIds = new Set(sections.map((s) => s.id));
 const count = (table) => db.prepare(`SELECT count(*) AS n FROM ${table}`).get().n;
+
+// A copy of the list every night, the last two weeks kept, so a bad day can be undone.
+function backUp() {
+  const day = new Date().toISOString().slice(0, 10);
+  const file = join(backupFolder, "noel-" + day + ".sqlite");
+  if (existsSync(file)) return;
+  try {
+    db.exec(`VACUUM INTO '${file.replaceAll("'", "''")}'`);
+    const copies = readdirSync(backupFolder).filter((name) => name.endsWith(".sqlite")).sort();
+    for (const old of copies.slice(0, -14)) rmSync(join(backupFolder, old));
+    console.log("Sauvegarde " + day);
+  } catch (error) {
+    console.error("Sauvegarde impossible", error.message);
+  }
+}
+backUp();
+setInterval(backUp, 3600000).unref();
 
 function state() {
   return {
@@ -56,9 +84,24 @@ function clean(value, max) {
 
 class Refusal extends Error {}
 
-const isKnown = (item) =>
-  fixedItems.has(item) ||
-  (typeof item === "string" && Boolean(db.prepare("SELECT 1 FROM extras WHERE id = ?").get(item)));
+const labelOf = (item) =>
+  fixedLabels.get(item) ||
+  (typeof item === "string" && db.prepare("SELECT label FROM extras WHERE id = ?").get(item)?.label) ||
+  "";
+const isKnown = (item) => Boolean(labelOf(item));
+
+// Who changed what, so that a mistake can be put back. The newest 2000 lines are kept.
+function remember(who, action, item, target = "") {
+  db.prepare("INSERT INTO history (at, who, action, item, label, target) VALUES (?, ?, ?, ?, ?, ?)").run(
+    Date.now(),
+    clean(who, 24),
+    action,
+    item,
+    labelOf(item),
+    target,
+  );
+  db.exec("DELETE FROM history WHERE rowid <= (SELECT max(rowid) - 2000 FROM history)");
+}
 
 // An added line disappears once nobody brings it and it is not there either.
 function dropUnusedExtra(item) {
@@ -71,22 +114,30 @@ function dropUnusedExtra(item) {
 
 const actions = {
   // What is already there needs nobody's name.
-  "/api/already"({ item, on }) {
+  "/api/already"({ item, on, by }) {
     if (!isKnown(item)) throw new Refusal("Cette ligne n’existe plus.");
-    if (on) db.prepare("INSERT INTO already (item) VALUES (?) ON CONFLICT DO NOTHING").run(item);
+    const present = Boolean(db.prepare("SELECT 1 FROM already WHERE item = ?").get(item));
+    if (on === present) return;
+    remember(by, on ? "already" : "unalready", item);
+    if (on) db.prepare("INSERT INTO already (item) VALUES (?)").run(item);
     else {
       db.prepare("DELETE FROM already WHERE item = ?").run(item);
       dropUnusedExtra(item);
     }
   },
-  "/api/toggle"({ item, name, on }) {
+  "/api/toggle"({ item, name, on, by }) {
     const person = clean(name, 24);
     if (!isKnown(item) || !person) throw new Refusal("Cette ligne n’existe plus.");
+    const row = db.prepare("SELECT name FROM bringing WHERE item = ? AND person = ?").get(item, keyOf(person));
     if (on) {
+      if (row) return;
       if (count("bringing") >= 1000) throw new Refusal("La liste est pleine.");
+      remember(by || person, "bring", item, person);
       addPerson.run(item, keyOf(person), person);
       return;
     }
+    if (!row) return;
+    remember(by || person, "unbring", item, row.name);
     db.prepare("DELETE FROM bringing WHERE item = ? AND person = ?").run(item, keyOf(person));
     dropUnusedExtra(item);
   },
@@ -109,8 +160,22 @@ const actions = {
     const id = randomUUID();
     db.prepare("INSERT INTO extras (id, section, label) VALUES (?, ?, ?)").run(id, section, text);
     addPerson.run(id, keyOf(person), person);
+    remember(person, "add", id, person);
+  },
+  async "/api/photo-delete"({ id, name }) {
+    const person = clean(name, 24);
+    const photo = typeof id === "string" && db.prepare("SELECT person FROM photos WHERE id = ?").get(id);
+    if (!photo || !person || photo.person !== keyOf(person))
+      throw new Refusal("Seule la personne qui l’a ajoutée peut retirer cette photo.");
+    db.prepare("DELETE FROM photos WHERE id = ?").run(id);
+    await unlink(join(photoFolder, id + ".jpg")).catch(() => {});
   },
 };
+
+const photoList = () =>
+  db.prepare("SELECT id, name, at, width, height FROM photos ORDER BY at DESC").all();
+const historyList = () =>
+  db.prepare("SELECT at, who, action, item, label, target FROM history ORDER BY rowid DESC LIMIT 60").all();
 
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -141,11 +206,22 @@ assets.set("/", assets.get("/index.html"));
 // Changes whenever a file of the site changes: open pages compare it with their own.
 const release = createHash("sha256").update([...assets.values()].map((asset) => asset.tag).join()).digest("hex").slice(0, 12);
 
+async function readBody(request, limit) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size > limit) return null;
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
 const server = createServer(async (request, response) => {
-  const send = (status, body, type = "application/json") => {
+  const send = (status, body, type = "application/json", cache) => {
     response.writeHead(status, {
       "Content-Type": type,
-      "Cache-Control": type === "application/json" ? "no-store" : "no-cache",
+      "Cache-Control": cache || (type === "application/json" ? "no-store" : "no-cache"),
       "X-Content-Type-Options": "nosniff",
     });
     response.end(request.method === "HEAD" ? undefined : body);
@@ -155,6 +231,14 @@ const server = createServer(async (request, response) => {
     const path = request.url.split("?")[0];
     if (request.method === "GET" || request.method === "HEAD") {
       if (path === "/api/state") return json(200, state());
+      if (path === "/api/history") return json(200, historyList());
+      if (path === "/api/photos") return json(200, photoList());
+      const picture = path.match(/^\/photos\/([0-9a-f-]{36})\.jpg$/);
+      if (picture) {
+        const body = await readFile(join(photoFolder, picture[1] + ".jpg")).catch(() => null);
+        if (!body) return json(404, { message: "Photo introuvable." });
+        return send(200, body, "image/jpeg", "public, max-age=31536000, immutable");
+      }
       const asset = assets.get(path);
       if (!asset) return json(404, { message: "Page introuvable." });
       if (asset.type.startsWith("text/html")) {
@@ -177,23 +261,38 @@ const server = createServer(async (request, response) => {
       }
       return send(200, asset.body, asset.type);
     }
-    const action = Object.hasOwn(actions, path) && request.method === "POST" && actions[path];
-    if (!action) return json(404, { message: "Action inconnue." });
     const origin = request.headers.origin;
-    if (
-      !origin ||
-      new URL(origin).host !== request.headers.host ||
-      !/^application\/json\b/.test(request.headers["content-type"] || "")
-    )
+    if (request.method !== "POST" || !origin || new URL(origin).host !== request.headers.host)
       return json(403, { message: "Origine non autorisée." });
-    request.setEncoding("utf8");
-    let body = "";
-    for await (const chunk of request) {
-      body += chunk;
-      if (body.length > 2000) return json(413, { message: "Texte trop long." });
+    const kind = request.headers["content-type"] || "";
+
+    // Photos arrive already shrunk by the phone: one JPEG per request.
+    if (path === "/api/photo") {
+      const name = clean(decodeURIComponent(request.headers["x-name"] || ""), 24);
+      const width = Number(request.headers["x-width"]);
+      const height = Number(request.headers["x-height"]);
+      if (!/^image\/jpeg\b/.test(kind) || !name || !(width > 0 && width <= 4000 && height > 0 && height <= 4000))
+        return json(400, { message: "Cette image n’a pas pu être lue." });
+      if (count("photos") >= 800) return json(400, { message: "L’album est plein." });
+      const body = await readBody(request, 4 * 1024 * 1024);
+      if (!body) return json(413, { message: "Cette photo est trop lourde." });
+      if (body[0] !== 0xff || body[1] !== 0xd8 || body[2] !== 0xff)
+        return json(400, { message: "Cette image n’a pas pu être lue." });
+      const id = randomUUID();
+      await writeFile(join(photoFolder, id + ".jpg"), body);
+      db.prepare("INSERT INTO photos (id, person, name, at, width, height) VALUES (?, ?, ?, ?, ?, ?)").run(
+        id, keyOf(name), name, Date.now(), Math.round(width), Math.round(height),
+      );
+      return json(200, photoList());
     }
-    action(Object(JSON.parse(body)));
-    json(200, state());
+
+    const action = Object.hasOwn(actions, path) && actions[path];
+    if (!action) return json(404, { message: "Action inconnue." });
+    if (!/^application\/json\b/.test(kind)) return json(403, { message: "Origine non autorisée." });
+    const body = await readBody(request, 2000);
+    if (!body) return json(413, { message: "Texte trop long." });
+    await action(Object(JSON.parse(body.toString("utf8"))));
+    json(200, path === "/api/photo-delete" ? photoList() : state());
   } catch (error) {
     if (error instanceof Refusal || error instanceof SyntaxError)
       return json(400, { message: error instanceof Refusal ? error.message : "Demande illisible." });

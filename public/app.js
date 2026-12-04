@@ -154,6 +154,7 @@ function render() {
   $("progress").value = done;
   hangString(all.map(([id]) => isFound(id)));
   greet();
+  renderNow();
   lightWindows(loaded ? done / all.length : 0);
   renderFamily();
   $("only-left").hidden = !loaded;
@@ -205,6 +206,7 @@ $("family").addEventListener("click", () => {
   $("mine-main").textContent = left > 1 ? "Voir les " + left + " choses à prendre" : "Voir ce qui reste à prendre";
   $("mine-main").dataset.left = "1";
   $("mine-close").hidden = false;
+  $("open-history").hidden = false;
   $("mine").showModal();
   $("mine").focus();
   $("mine").scrollTop = 0;
@@ -434,6 +436,7 @@ function openMine() {
   $("mine-main").textContent = "D’accord";
   delete $("mine-main").dataset.left;
   $("mine-close").hidden = true;
+  $("open-history").hidden = true;
   $("share-mine").hidden = !rows.length;
   $("change-name").hidden = false;
   $("change-name").textContent = "Je ne suis pas " + me;
@@ -580,7 +583,7 @@ function setAlready(item, label, on, undone) {
       (on ? (completes(item) || "Déjà là : ") : "Remis dans la liste : ") + label,
       (on || fixed) && (() => setAlready(item, label, !on, true)),
     );
-  send("already", { item, on });
+  send("already", { item, on, by: me });
 }
 
 function setBringing(item, label, on, name, undone, note = "") {
@@ -600,7 +603,7 @@ function setBringing(item, label, on, name, undone, note = "") {
       on ? (completes(item) || "Merci " + name + " ! Tu apportes : ") + label : "Retiré : " + label,
       (on || fixed) && (() => setBringing(item, label, !on, name, true, before?.note)),
     );
-  send("toggle", { item, name, on }).then(() => {
+  send("toggle", { item, name, on, by: me }).then(() => {
     if (on && note) send("note", { item, name, note });
   });
 }
@@ -785,3 +788,209 @@ navigator.serviceWorker
   ?.getRegistrations()
   .then((registrations) => registrations.forEach((registration) => registration.unregister()))
   .catch(() => {});
+
+// ---------- What changed, and a way back ----------
+function ago(at) {
+  const minutes = Math.round((Date.now() - at) / 60000);
+  if (minutes < 1) return "à l’instant";
+  if (minutes < 60) return "il y a " + minutes + " min";
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return "il y a " + hours + " h";
+  return new Date(at).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric" });
+}
+const historyRows = [];
+function historyLine(row, index) {
+  const who = row.who ? esc(shown(row.who)) : "Quelqu’un";
+  const label = "<b>" + esc(row.label) + "</b>";
+  const target = esc(shown(row.target));
+  const sentence = {
+    bring: row.who && keyOf(row.who) !== keyOf(row.target) ? who + " a noté " + target + " pour " + label : who + " apporte " + label,
+    unbring: row.who && keyOf(row.who) !== keyOf(row.target) ? who + " a retiré " + target + " de " + label : who + " n’apporte plus " + label,
+    already: who + " a noté qu’on a déjà " + label,
+    unalready: who + " a remis " + label + " dans la liste",
+    add: who + " a ajouté " + label,
+  }[row.action];
+  if (!sentence) return "";
+  const known = labels().has(row.item);
+  const back =
+    known &&
+    ((row.action === "unbring" && !rowsFor(row.item).some((one) => keyOf(one.name) === keyOf(row.target))) ||
+      (row.action === "unalready" && !isThere(row.item)));
+  return `<li><span class="food">${picture(known ? row.item : "autre")}</span><p>${sentence}<small>${ago(row.at)}</small></p>${
+    back ? `<button type="button" data-back="${index}">${row.action === "unalready" ? "Annuler" : "Remettre"}</button>` : ""
+  }</li>`;
+}
+async function openHistory() {
+  try {
+    historyRows.splice(0, historyRows.length, ...(await call("history")));
+  } catch (error) {
+    return toast(error.message);
+  }
+  const lines = historyRows.map(historyLine).join("");
+  $("history-list").innerHTML = lines || "<li><p>Rien n’a encore changé.</p></li>";
+  $("history").showModal();
+  $("history").focus();
+}
+$("open-history").addEventListener("click", () => {
+  $("mine").close();
+  openHistory();
+});
+$("history-list").addEventListener("click", async (event) => {
+  const index = event.target.closest("[data-back]")?.dataset.back;
+  if (index === undefined) return;
+  const row = historyRows[Number(index)];
+  if (!(await ensureName())) return;
+  event.target.disabled = true;
+  event.target.textContent = "Remis ✓";
+  if (row.action === "unbring") await send("toggle", { item: row.item, name: row.target, on: true, by: me });
+  else await send("already", { item: row.item, on: true, by: me });
+  toast("C’est remis : " + row.label);
+});
+
+// ---------- During the stay: the meal of the moment ----------
+// ?jour=2026-12-25T13:00 previews another moment.
+function today() {
+  const asked = new URLSearchParams(location.search).get("jour");
+  const when = asked ? new Date(asked) : new Date();
+  return isNaN(when) ? new Date() : when;
+}
+function renderNow() {
+  const meals = [
+    ["24-soir", "2026-12-24T14:00", "2026-12-25T10:00", "Ce soir"],
+    ["25-midi", "2026-12-25T10:00", "2026-12-25T16:00", "Ce midi"],
+    ["25-soir", "2026-12-25T16:00", "2026-12-26T10:00", "Ce soir"],
+    ["26-midi", "2026-12-26T10:00", "2026-12-26T17:00", "Ce midi"],
+  ];
+  const now = today();
+  const meal = meals.find(([, from, to]) => now >= new Date(from) && now < new Date(to));
+  const after = now >= new Date("2026-12-26T17:00");
+  const link = $("now");
+  link.hidden = !meal && !after;
+  $("album").hidden = now < new Date("2026-12-24T00:00");
+  if (meal) {
+    const section = sections.find(({ id }) => id === meal[0]);
+    const left = itemsOf(section).filter(([id]) => !isFound(id)).length;
+    link.href = "#" + section.id;
+    const html = `<span class="now-when">${meal[3]}</span><b>${esc(section.title)}</b><span>${
+      left ? (left > 1 ? "Il manque " + left + " choses" : "Il manque une chose") : "Tout est prêt ✓"
+    }</span>`;
+    if (link.innerHTML !== html) link.innerHTML = html;
+  } else if (after) {
+    link.href = "#album";
+    const html = '<span class="now-when">Merci pour ce Noël !</span><b>Déposez vos photos</b><span>Dans l’album du séjour</span>';
+    if (link.innerHTML !== html) link.innerHTML = html;
+  }
+}
+renderNow();
+setInterval(renderNow, 30000);
+addEventListener("focus", renderNow);
+
+// ---------- The album ----------
+let photos = [];
+let painting = "";
+async function loadPhotos() {
+  if ($("album").hidden || document.hidden) return;
+  try {
+    photos = await call("photos");
+  } catch {
+    return;
+  }
+  paintPhotos();
+}
+function paintPhotos() {
+  const html = photos
+    .map(
+      (photo, index) =>
+        `<li><button type="button" data-photo="${index}" style="aspect-ratio:${photo.width}/${photo.height}" aria-label="Photo de ${esc(shown(photo.name))}"><img src="/photos/${photo.id}.jpg" alt="" loading="lazy" decoding="async" /></button></li>`,
+    )
+    .join("");
+  if (html !== painting) $("album-grid").innerHTML = painting = html;
+  $("album-empty").hidden = photos.length > 0;
+  $("album-count").textContent = photos.length ? photos.length + (photos.length > 1 ? " photos" : " photo") : "";
+}
+loadPhotos();
+setInterval(loadPhotos, 30000);
+
+// Phones take huge pictures: shrink them before sending.
+async function shrink(file) {
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.84));
+  return { blob, width: canvas.width, height: canvas.height };
+}
+$("photo-input").addEventListener("change", async (event) => {
+  const files = [...event.target.files];
+  event.target.value = "";
+  if (!files.length || !(await ensureName())) return;
+  let sent = 0;
+  for (const [index, file] of files.entries()) {
+    toast("Envoi de la photo " + (index + 1) + " sur " + files.length + "…");
+    try {
+      const { blob, width, height } = await shrink(file);
+      const response = await fetch("/api/photo", {
+        method: "POST",
+        headers: { "Content-Type": "image/jpeg", "X-Name": encodeURIComponent(me), "X-Width": width, "X-Height": height },
+        body: blob,
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message);
+      photos = result;
+      sent++;
+      paintPhotos();
+    } catch (error) {
+      toast(error.message && !/createImageBitmap|decode/i.test(error.message) ? error.message : "Une photo n’a pas pu être lue.");
+      await new Promise((resolve) => setTimeout(resolve, 1600));
+    }
+  }
+  if (sent) {
+    toast(sent > 1 ? "Merci ! " + sent + " photos ajoutées." : "Merci ! Ta photo est dans l’album.");
+    if (!calm.matches) confetti();
+  }
+});
+
+let viewing = 0;
+function showPhoto(index) {
+  if (!photos.length) return $("viewer").close();
+  viewing = (index + photos.length) % photos.length;
+  const photo = photos[viewing];
+  $("viewer-img").src = "/photos/" + photo.id + ".jpg";
+  $("viewer-img").alt = "Photo de " + shown(photo.name);
+  $("viewer-caption").innerHTML = bubble(photo.name) + "<span>" + esc(shown(photo.name)) + "<small>" + ago(photo.at) + "</small></span>";
+  $("viewer-delete").hidden = !isMe(photo.name);
+  $("viewer-prev").hidden = $("viewer-next").hidden = photos.length < 2;
+}
+$("album-grid").addEventListener("click", (event) => {
+  const index = event.target.closest("[data-photo]")?.dataset.photo;
+  if (index === undefined) return;
+  showPhoto(Number(index));
+  $("viewer").showModal();
+});
+$("viewer-prev").addEventListener("click", () => showPhoto(viewing - 1));
+$("viewer-next").addEventListener("click", () => showPhoto(viewing + 1));
+$("viewer").addEventListener("keydown", (event) => {
+  if (event.key === "ArrowLeft") showPhoto(viewing - 1);
+  if (event.key === "ArrowRight") showPhoto(viewing + 1);
+});
+let swipeFrom = null;
+$("viewer-img").addEventListener("pointerdown", (event) => (swipeFrom = event.clientX));
+$("viewer-img").addEventListener("pointerup", (event) => {
+  if (swipeFrom === null) return;
+  const shift = event.clientX - swipeFrom;
+  swipeFrom = null;
+  if (Math.abs(shift) > 40) showPhoto(viewing + (shift < 0 ? 1 : -1));
+});
+$("viewer-delete").addEventListener("click", async () => {
+  try {
+    photos = await call("photo-delete", { id: photos[viewing].id, name: me });
+    paintPhotos();
+    toast("Ta photo est retirée.");
+    showPhoto(viewing);
+  } catch (error) {
+    toast(error.message);
+  }
+});
