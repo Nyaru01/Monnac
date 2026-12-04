@@ -519,6 +519,9 @@ async function choose(item, label) {
   const mine = rows.some((row) => isMe(row.name));
   const there = isThere(item);
   $("choice-title").textContent = label;
+  const meal = sections.find((section) => itemsOf(section).some(([id]) => id === item));
+  $("choice-where").textContent = meal ? meal.title + " · " + meal.when.toLocaleLowerCase("fr-FR") : "";
+  $("choice-status").textContent = rows.length || there ? "" : "Personne ne l’apporte encore";
   $("choice-people").innerHTML =
     (there ? '<li><span>On l’a déjà</span><button type="button" data-choice="not-already">Retirer</button></li>' : "") +
     rows
@@ -533,7 +536,7 @@ async function choose(item, label) {
   $("choice-amount").value = own?.note || "";
   $("choice-amount").onchange = () => send("note", { item, name: me, note: $("choice-amount").value });
   $("choice-bring").hidden = mine;
-  $("choice-bring").textContent = rows.length || there ? "J’en apporte aussi" : "Je l’apporte";
+  $("choice-bring-label").textContent = rows.length || there ? "J’en apporte aussi" : "Je l’apporte";
   $("choice-already").hidden = there || mine;
   const answer = await new Promise((resolve) => {
     $("choice").returnValue = "";

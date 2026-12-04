@@ -403,9 +403,34 @@ dialog label { display: block; margin-bottom: 0.4rem; font-weight: 600; }
 .choices button { min-height: 60px; font-size: 1.1rem; }
 .second { border-radius: 99px; background: var(--pine-tint); color: var(--pine); font-weight: 650; }
 .second:hover { background: color-mix(in srgb, var(--pine-tint), var(--pine) 14%); }
-.dish { display: grid; justify-items: center; gap: 0.9rem; margin-bottom: 1.3rem; text-align: center; }
-.dish h2 { margin: 0; font-size: 1.75rem; }
-.dish .food { width: 128px; height: 128px; }
+.dish { display: grid; justify-items: center; margin-bottom: 1.3rem; text-align: center; }
+.dish h2 { margin: 0.2rem 0 0; font-size: 1.75rem; }
+.halo { position: relative; display: grid; place-items: center; width: 150px; height: 150px; margin-bottom: 0.9rem; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, #ffb347 26%, transparent) 30%, transparent 70%); }
+.halo::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 20%, #ffd27d55 25%, transparent 30% 70%, #ffd27d33 75%, transparent 80%); -webkit-mask: radial-gradient(circle, transparent 62%, #000 63%, #000 64%, transparent 65%); mask: radial-gradient(circle, transparent 62%, #000 63%, #000 64%, transparent 65%); }
+.dish .food { width: 118px; height: 118px; box-shadow: inset 0 0 0 1px var(--hair), 0 18px 34px -18px #000; }
+.dish-where { color: #ffd27d; font-size: 0.86rem; font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase; }
+.dish-status { margin-top: 0.35rem; color: var(--soft); }
+.dish-status:empty { display: none; }
+.pick { display: flex; align-items: center; gap: 0.9rem; width: 100%; min-height: 72px; padding: 0.7rem 1.1rem 0.7rem 0.75rem; border-radius: 24px; text-align: left; transition: filter 0.2s, scale 0.15s, background-color 0.2s; }
+.pick:active { scale: 0.97; }
+.pick b { display: block; font-size: 1.08rem; font-weight: 700; }
+.pick small { display: block; margin-top: 0.1rem; font-size: 0.88rem; font-weight: 500; opacity: 0.85; }
+.pick-icon { display: grid; flex: none; place-items: center; width: 48px; height: 48px; border-radius: 16px; }
+.pick-icon svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pick.bring { background: linear-gradient(#c94b13, #b23c09); box-shadow: inset 0 1px 0 #ffffff38, 0 14px 30px -14px #bd430d; color: #fff; }
+.pick.bring:hover { filter: brightness(1.06); }
+.pick.bring .pick-icon { background: #ffffff26; }
+.pick.have { background: var(--pine-tint); color: var(--pine); }
+.pick.have:hover { background: color-mix(in srgb, var(--pine-tint), var(--pine) 14%); }
+.pick.have .pick-icon { background: color-mix(in srgb, var(--pine) 16%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .halo::before { animation: orbit 14s linear infinite; }
+  @keyframes orbit { to { rotate: 1turn; } }
+  dialog[open] .halo .food { animation: plate-in 0.6s cubic-bezier(0.25, 1.6, 0.45, 1) 0.05s backwards; }
+  @keyframes plate-in { from { scale: 0.6; rotate: -14deg; opacity: 0; } }
+  dialog[open] .pick { animation: arrive 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) backwards; }
+  dialog[open] .pick + .pick { animation-delay: 0.07s; }
+}
 .amount { margin-bottom: 1rem; }
 .takers { display: grid; gap: 0.2rem; margin-bottom: 1rem; }
 .takers:empty { display: none; }

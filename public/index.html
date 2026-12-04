@@ -149,15 +149,15 @@
 
     <dialog id="choice" aria-labelledby="choice-title">
       <form method="dialog">
-        <div class="dish"><span id="choice-food" class="food"></span><h2 id="choice-title"></h2></div>
+        <div class="dish"><span class="halo"><span id="choice-food" class="food"></span></span><p id="choice-where" class="dish-where"></p><h2 id="choice-title"></h2><p id="choice-status" class="dish-status"></p></div>
         <ul id="choice-people" class="takers"></ul>
         <div id="choice-note" class="amount">
           <label for="choice-amount">Combien ?</label>
           <input id="choice-amount" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="Par exemple, 4 douzaines" />
         </div>
         <div class="choices">
-          <button type="button" class="main" data-choice="bring" id="choice-bring"></button>
-          <button type="button" class="second" data-choice="already" id="choice-already">On l’a déjà</button>
+          <button type="button" class="pick bring" data-choice="bring" id="choice-bring"><span class="pick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="1.500"/><path d="M3 7.500h18V10H3zM12 7.500V20M12 7.500C10.500 4 6.500 3.500 7 6c.3 1.300 3 1.500 5 1.500Zm0 0c1.500-3.500 5.500-4 5-1.500-.3 1.300-3 1.500-5 1.500Z"/></svg></span><span><b id="choice-bring-label"></b><small>Ton prénom s’affichera à côté du plat</small></span></button>
+          <button type="button" class="pick have" data-choice="already" id="choice-already"><span class="pick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7M6 9.500V20h12V9.500"/><path d="m9.500 14.500 2 2 3.500-4"/></svg></span><span><b>On l’a déjà</b><small>Rien à acheter, c’est déjà sur place</small></span></button>
         </div>
         <button type="button" class="quiet" data-close>Fermer</button>
       </form>
