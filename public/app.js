@@ -120,6 +120,8 @@ function itemsOf(section) {
 let lightWindows = () => {};
 let onlyLeft = false;
 let painted = "";
+// Lines only celebrate changes once the list has been shown with real data.
+let settled = false;
 function render() {
   const html = sections
     .map((section) => {
@@ -140,7 +142,7 @@ function render() {
     const before = new Map([...document.querySelectorAll("#sections [data-item]")].map((one) => [one.dataset.item, one.className + one.querySelector(".people")?.textContent]));
     const tallies = new Map([...document.querySelectorAll("#sections section")].map((one) => [one.id, one.querySelector(".tally").textContent]));
     $("sections").innerHTML = painted = html;
-    if (before.size && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (before.size && settled && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       for (const one of document.querySelectorAll("#sections [data-item]")) {
         const was = before.get(one.dataset.item);
         if (was === undefined) one.classList.add("arrived");
@@ -156,6 +158,7 @@ function render() {
         .querySelector(`[data-item="${CSS.escape(focused)}"]`)
         ?.focus({ preventScroll: true });
   }
+  if (loaded) settled = true;
   const all = sections.flatMap(itemsOf);
   const done = all.filter(([id]) => isFound(id)).length;
   const text = !loaded
@@ -491,7 +494,7 @@ $("mine-list").addEventListener("change", (event) => {
   if (note) send("note", { item: note, name: me, note: event.target.value });
 });
 $("mine-list").addEventListener("click", (event) => {
-  const { drop } = event.target.dataset;
+  const { drop } = event.target.closest("[data-drop]")?.dataset || {};
   if (!drop) return;
   const { label } = labels().get(drop);
   $("mine").close();
@@ -584,7 +587,7 @@ async function choose(item, label) {
   setBringing(item, label, true, me);
 }
 $("choice").addEventListener("click", (event) => {
-  const { choice, remove } = event.target.dataset;
+  const { choice, remove } = event.target.closest("[data-choice], [data-remove]")?.dataset || {};
   if (remove) $("choice").close("remove:" + remove);
   else if (choice) $("choice").close(choice);
 });
