@@ -391,7 +391,7 @@ function askName() {
   const known = [...new Map(state.bringing.map((row) => [keyOf(row.name), row.name])).values()];
   $("known").innerHTML = known
     .sort((a, b) => a.localeCompare(b, "fr"))
-    .map((name) => `<button type="button" data-name="${esc(name)}">${esc(name)}</button>`)
+    .map((name) => `<button type="button" data-name="${esc(name)}">${bubble(name)}${esc(name)}</button>`)
     .join("");
   $("who-name").value = "";
   $("who").showModal();
@@ -920,8 +920,9 @@ function paintPhotos() {
       else image.addEventListener("load", show, { once: true });
     }
   }
-  $("album-empty").hidden = photos.length > 0;
-  $("album-count").textContent = photos.length ? photos.length + (photos.length > 1 ? " photos" : " photo") : "";
+  $("album").classList.toggle("filled", photos.length > 0);
+  $("album-zip").hidden = photos.length < 2;
+  $("album-count").textContent = photos.length ? photos.length + (photos.length > 1 ? " photos" : " photo") : "Encore aucune photo";
 }
 loadPhotos();
 setInterval(loadPhotos, 30000);
@@ -977,6 +978,7 @@ function showPhoto(index) {
   $("viewer-img").alt = "Photo de " + shown(photo.name);
   $("viewer-caption").innerHTML = bubble(photo.name) + "<span>" + esc(shown(photo.name)) + "<small>" + ago(photo.at) + "</small></span>";
   $("viewer-delete").hidden = !isMe(photo.name);
+  $("viewer-save").href = "/photos/" + photo.id + ".jpg?telecharger";
   $("viewer-prev").hidden = $("viewer-next").hidden = photos.length < 2;
 }
 $("album-grid").addEventListener("click", (event) => {

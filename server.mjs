@@ -172,6 +172,59 @@ const actions = {
   },
 };
 
+// A plain-ASCII word for file names: "Véro" becomes "vero".
+const fileWord = (name = "") => name.normalize("NFD").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "photo";
+
+// Every photo of the album in one zip, written as it goes so memory stays small.
+// The photos are already compressed, so they are stored as they are.
+const crcTable = Array.from({ length: 256 }, (_, n) => {
+  for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
+  return n >>> 0;
+});
+function crc32(buffer) {
+  let crc = 0xffffffff;
+  for (const byte of buffer) crc = crcTable[(crc ^ byte) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+async function sendZip(response, headOnly) {
+  const rows = photoList().slice().reverse();
+  response.writeHead(200, {
+    "Content-Type": "application/zip",
+    "Content-Disposition": 'attachment; filename="monnac-noel-2026.zip"',
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+  });
+  if (headOnly) return response.end();
+  const write = (chunk) => (response.write(chunk) ? null : new Promise((resolve) => response.once("drain", resolve)));
+  const central = [];
+  let offset = 0;
+  for (const [index, row] of rows.entries()) {
+    const data = await readFile(join(photoFolder, row.id + ".jpg")).catch(() => null);
+    if (!data) continue;
+    const name = Buffer.from(`${String(index + 1).padStart(3, "0")}-${fileWord(row.name)}.jpg`);
+    const crc = crc32(data);
+    const when = new Date(row.at);
+    const time = (when.getHours() << 11) | (when.getMinutes() << 5) | (when.getSeconds() >> 1);
+    const date = ((when.getFullYear() - 1980) << 9) | ((when.getMonth() + 1) << 5) | when.getDate();
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(10, 4); local.writeUInt16LE(time, 10); local.writeUInt16LE(date, 12);
+    local.writeUInt32LE(crc, 14); local.writeUInt32LE(data.length, 18); local.writeUInt32LE(data.length, 22); local.writeUInt16LE(name.length, 26);
+    const entry = Buffer.alloc(46);
+    entry.writeUInt32LE(0x02014b50, 0); entry.writeUInt16LE(10, 4); entry.writeUInt16LE(10, 6); entry.writeUInt16LE(time, 12); entry.writeUInt16LE(date, 14);
+    entry.writeUInt32LE(crc, 16); entry.writeUInt32LE(data.length, 20); entry.writeUInt32LE(data.length, 24); entry.writeUInt16LE(name.length, 28); entry.writeUInt32LE(offset, 42);
+    central.push(entry, name);
+    await write(Buffer.concat([local, name]));
+    await write(data);
+    offset += 30 + name.length + data.length;
+  }
+  const directory = Buffer.concat(central);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(central.length / 2, 8); end.writeUInt16LE(central.length / 2, 10);
+  end.writeUInt32LE(directory.length, 12); end.writeUInt32LE(offset, 16);
+  await write(directory);
+  response.end(end);
+}
+
 const photoList = () =>
   db.prepare("SELECT id, name, at, width, height FROM photos ORDER BY at DESC").all();
 const historyList = () =>
@@ -233,10 +286,15 @@ const server = createServer(async (request, response) => {
       if (path === "/api/state") return json(200, state());
       if (path === "/api/history") return json(200, historyList());
       if (path === "/api/photos") return json(200, photoList());
+      if (path === "/photos/monnac-noel-2026.zip") return await sendZip(response, request.method === "HEAD");
       const picture = path.match(/^\/photos\/([0-9a-f-]{36})\.jpg$/);
       if (picture) {
         const body = await readFile(join(photoFolder, picture[1] + ".jpg")).catch(() => null);
         if (!body) return json(404, { message: "Photo introuvable." });
+        if (request.url.includes("?telecharger")) {
+          const row = photoList().find((one) => one.id === picture[1]);
+          response.setHeader("Content-Disposition", `attachment; filename="monnac-${fileWord(row?.name)}-${picture[1].slice(0, 8)}.jpg"`);
+        }
         return send(200, body, "image/jpeg", "public, max-age=31536000, immutable");
       }
       const asset = assets.get(path);
