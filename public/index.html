@@ -164,14 +164,15 @@
 
     <dialog id="who" aria-labelledby="who-title">
       <form method="dialog" id="who-form">
-        <div class="sheet-head"><span class="badge" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M20 8h8v5h-8z" fill="#ffd27d"/><path d="M24 3c-3 0-3 5 0 5s3-5 0-5Z" fill="none" stroke="#ffd27d" stroke-width="1.8"/><circle cx="24" cy="28" r="15" fill="#c94b13"/><path d="M9.500 26c6 3 23 3 29 0" fill="none" stroke="#ffd27d" stroke-width="2.4"/><path d="M10 32c6 3 22 3 28 0" fill="none" stroke="#ffd27d" stroke-width="1.4" opacity=".7"/><ellipse cx="18" cy="21" rx="4" ry="2.600" fill="#fff" opacity=".45" transform="rotate(-35 18 21)"/></svg></span><h2 id="who-title">C’est qui ?</h2><p>Pour que la famille sache qui apporte quoi.</p></div>
+        <div class="sheet-head"><span class="badge" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M20 8h8v5h-8z" fill="#ffd27d"/><path d="M24 3c-3 0-3 5 0 5s3-5 0-5Z" fill="none" stroke="#ffd27d" stroke-width="1.8"/><circle cx="24" cy="28" r="15" fill="#c94b13"/><path d="M9.500 26c6 3 23 3 29 0" fill="none" stroke="#ffd27d" stroke-width="2.4"/><path d="M10 32c6 3 22 3 28 0" fill="none" stroke="#ffd27d" stroke-width="1.4" opacity=".7"/><ellipse cx="18" cy="21" rx="4" ry="2.600" fill="#fff" opacity=".45" transform="rotate(-35 18 21)"/></svg></span><h2 id="who-title">C’est qui ?</h2><p id="who-help">Pour que la famille sache qui apporte quoi.</p></div>
+        <button type="button" class="main who-yes" id="who-yes" hidden></button>
         <div id="known" class="known"></div>
-        <label for="who-name">Ou écris ton prénom</label>
+        <label for="who-name" id="who-label">Ou écris ton prénom</label>
         <div class="field">
           <input id="who-name" maxlength="24" autocomplete="given-name" required />
           <button type="submit">C’est moi</button>
         </div>
-        <button type="button" class="quiet" data-close>Annuler</button>
+        <button type="button" class="quiet" id="who-cancel" data-close>Annuler</button>
       </form>
     </dialog>
 

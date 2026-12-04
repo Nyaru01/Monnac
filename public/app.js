@@ -318,7 +318,9 @@ async function refresh(back = false) {
     if (busy || turn !== latest) return;
     const news = loaded ? newsIn(next) : [];
     state = next;
+    const first = !loaded;
     loaded = true;
+    if (first) setTimeout(greetVisitor, 600);
     $("offline").hidden = true;
     render();
     tell(news);
@@ -387,7 +389,20 @@ async function send(path, data) {
   refresh();
 }
 
-function askName() {
+// mode "welcome": first visit, a name is required. "check": a name is stored but was never confirmed.
+let nameLocked = false;
+$("who").addEventListener("cancel", (event) => {
+  if (nameLocked) event.preventDefault();
+});
+function askName(mode = "") {
+  nameLocked = Boolean(mode);
+  $("who-title").textContent = mode === "welcome" ? "Qui es-tu ?" : mode === "check" ? "Tu es bien " + me + " ?" : "C’est qui ?";
+  $("who-help").textContent = mode === "check" ? "Ce téléphone est enregistré à ce prénom." : "Pour que la famille sache qui apporte quoi.";
+  $("who-yes").hidden = mode !== "check";
+  $("who-yes").textContent = "Oui, je suis " + me;
+  $("who-cancel").hidden = Boolean(mode);
+  $("known").hidden = mode === "check";
+  $("who-label").textContent = mode === "check" ? "Non ? Écris ton prénom" : mode === "welcome" && state.bringing.length ? "Ou écris ton prénom" : "Ton prénom";
   const known = [...new Map(state.bringing.map((row) => [keyOf(row.name), row.name])).values()];
   $("known").innerHTML = known
     .sort((a, b) => a.localeCompare(b, "fr"))
@@ -400,16 +415,17 @@ function askName() {
   });
 }
 
-async function ensureName(force) {
+async function ensureName(force, mode = "") {
   if (me && !force) return true;
   $("who").returnValue = "";
-  const name = await askName();
+  const name = await askName(mode);
   if (!name) return false;
   // Keep the spelling already in the list.
   const known = state.bringing.filter((row) => keyOf(row.name) === keyOf(name));
   me = known[0]?.name || name;
   try {
     localStorage.setItem("prenom", me);
+    localStorage.setItem("prenom-ok", "1");
   } catch {
     // Nothing else to do: the name lasts until the page is closed.
   }
@@ -419,6 +435,18 @@ async function ensureName(force) {
   return true;
 }
 
+$("who-yes").addEventListener("click", () => $("who").close(me));
+// Ask once who is holding this phone, before anything else.
+function greetVisitor() {
+  let confirmed = false;
+  try {
+    confirmed = localStorage.getItem("prenom-ok") === "1";
+  } catch {
+    confirmed = true;
+  }
+  if (confirmed || document.querySelector("dialog[open]")) return;
+  ensureName(true, me ? "check" : "welcome");
+}
 $("known").addEventListener("click", (event) => {
   const name = event.target.closest("button")?.dataset.name;
   if (name) $("who").close(name);
