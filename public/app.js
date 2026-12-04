@@ -136,7 +136,21 @@ function render() {
     .join("");
   if (html !== painted) {
     const focused = document.activeElement?.dataset?.item;
+    // Remember how each line and tally looked, so whatever just changed can celebrate.
+    const before = new Map([...document.querySelectorAll("#sections [data-item]")].map((one) => [one.dataset.item, one.className + one.querySelector(".people")?.textContent]));
+    const tallies = new Map([...document.querySelectorAll("#sections section")].map((one) => [one.id, one.querySelector(".tally").textContent]));
     $("sections").innerHTML = painted = html;
+    if (before.size && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      for (const one of document.querySelectorAll("#sections [data-item]")) {
+        const was = before.get(one.dataset.item);
+        if (was === undefined) one.classList.add("arrived");
+        else if (was !== one.className + one.querySelector(".people")?.textContent) one.classList.add(/mine|there|taken/.test(one.className) ? "won" : "lost");
+      }
+      for (const one of document.querySelectorAll("#sections section")) {
+        const was = tallies.get(one.id);
+        if (was && was !== one.querySelector(".tally").textContent) one.querySelector(".tally").classList.add("bump");
+      }
+    }
     if (focused)
       document
         .querySelector(`[data-item="${CSS.escape(focused)}"]`)
@@ -480,18 +494,6 @@ $("share-mine").addEventListener("click", async () => {
 $("change-name").addEventListener("click", () => {
   $("mine").close();
   ensureName(true);
-});
-$("share").addEventListener("click", async () => {
-  const data = { title: "Noël à Monnac", text: "On se répartit le repas de Noël ?", url: location.origin };
-  try {
-    if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share(data);
-    else {
-      await navigator.clipboard.writeText(location.origin);
-      toast("Lien copié, colle-le dans un message.");
-    }
-  } catch (error) {
-    if (error.name !== "AbortError") toast("L’adresse est : " + location.origin);
-  }
 });
 
 $("sections").addEventListener("click", async (event) => {
@@ -904,7 +906,20 @@ function paintPhotos() {
         `<li><button type="button" data-photo="${index}" style="aspect-ratio:${photo.width}/${photo.height}" aria-label="Photo de ${esc(shown(photo.name))}"><img src="/photos/${photo.id}.jpg" alt="" loading="lazy" decoding="async" /></button></li>`,
     )
     .join("");
-  if (html !== painting) $("album-grid").innerHTML = painting = html;
+  if (html !== painting) {
+    const seen = new Set([...$("album-grid").querySelectorAll("img")].map((one) => one.getAttribute("src")));
+    $("album-grid").innerHTML = painting = html;
+    let order = 0;
+    for (const image of $("album-grid").querySelectorAll("img")) {
+      if (seen.has(image.getAttribute("src"))) continue;
+      const tile = image.closest("li");
+      tile.classList.add("appear");
+      tile.style.setProperty("--order", Math.min(order++, 12));
+      const show = () => tile.classList.add("ready");
+      if (image.complete) show();
+      else image.addEventListener("load", show, { once: true });
+    }
+  }
   $("album-empty").hidden = photos.length > 0;
   $("album-count").textContent = photos.length ? photos.length + (photos.length > 1 ? " photos" : " photo") : "";
 }

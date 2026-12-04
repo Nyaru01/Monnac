@@ -308,7 +308,7 @@ li + li .line::before { content: ""; position: absolute; top: -1px; right: 0.9re
 .dark .bar { stroke: #402a3c; }
 .dark .window { filter: drop-shadow(0 0 9px #ffb347); }
 .dark .smoke { stroke: #3b4a74; }
-.farewell button, .main {
+.main {
   min-height: 56px;
   padding: 0.5rem 1.9rem;
   border-radius: 99px;
@@ -318,7 +318,7 @@ li + li .line::before { content: ""; position: absolute; top: -1px; right: 0.9re
   font-weight: 650;
   transition: filter 0.2s;
 }
-.farewell button:hover, .main:hover { filter: brightness(0.92); }
+.main:hover { filter: brightness(0.92); }
 .me {
   position: fixed;
   z-index: 4;
@@ -518,6 +518,50 @@ dialog label { display: block; margin-bottom: 0.4rem; font-weight: 600; }
     .moment { animation: climb linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
     @keyframes climb { from { translate: 0 34px; } }
   }
+}
+/* Motion: only for people who did not ask for less of it. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Cards rise gently into place as you scroll down to them. */
+  @supports (animation-timeline: view()) {
+    #sections > section, .album, .farewell p { animation: surface linear both; animation-timeline: view(); animation-range: entry 0% entry 38%; }
+    @keyframes surface { from { opacity: 0.2; translate: 0 48px; scale: 0.96; } }
+  }
+  /* A dish someone just took: the plate hops, the tick pops, the row glows once. */
+  .won { animation: glow-row 1.4s ease-out; }
+  @keyframes glow-row { from { background-color: color-mix(in srgb, var(--pine) 32%, transparent); } }
+  .won .food { animation: hop 0.7s cubic-bezier(0.3, 1.8, 0.5, 1); }
+  @keyframes hop { 0% { translate: 0 0; scale: 1; } 30% { translate: 0 -9px; scale: 1.12 0.92; } 60% { translate: 0 0; scale: 0.94 1.06; } 100% { scale: 1; } }
+  .won .tap { animation: pop 0.55s cubic-bezier(0.2, 1.9, 0.4, 1); }
+  @keyframes pop { from { scale: 0.3; rotate: -40deg; } }
+  .won .people, .arrived .people { animation: slide-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1); }
+  @keyframes slide-in { from { opacity: 0; translate: -10px 0; } }
+  /* Given back: a small shrug. */
+  .lost .food { animation: shrug 0.5s ease-in-out; }
+  @keyframes shrug { 25% { rotate: -9deg; } 60% { rotate: 6deg; } }
+  .lost .tap { animation: unspin 0.4s ease-out; }
+  @keyframes unspin { from { rotate: 90deg; scale: 0.7; } }
+  .arrived { animation: arrive 0.5s cubic-bezier(0.2, 0.9, 0.3, 1); }
+  @keyframes arrive { from { opacity: 0; translate: 0 12px; } }
+  .tally { display: inline-block; transform-origin: left center; }
+  .tally.bump { animation: bump 0.6s cubic-bezier(0.3, 1.7, 0.5, 1); }
+  @keyframes bump { 35% { scale: 1.16; text-shadow: 0 0 14px #fff9; } }
+  /* Every tap answers under the finger. */
+  .line:active { scale: 0.985; }
+  .line { transition: background-color 0.2s, scale 0.15s; }
+  .main, .more, .add-photos, .now, .filter button, .family, .me { transition: filter 0.2s, background-color 0.2s, scale 0.18s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  :is(.main, .more, .add-photos, .now, .filter button, .family, .me):active { scale: 0.95; }
+  /* The current meal breathes softly, like candlelight. */
+  .now { animation: candle 3.6s ease-in-out infinite; }
+  @keyframes candle { 50% { box-shadow: 0 0 0 1px #ffd27d88, 0 0 46px -4px #ffb34799; } }
+  /* Photos fade in one after another once they have loaded. */
+  .album-grid .appear { opacity: 0; translate: 0 14px; scale: 0.94; }
+  .album-grid .appear.ready { opacity: 1; translate: 0 0; scale: 1; transition: opacity 0.5s, translate 0.6s cubic-bezier(0.2, 0.9, 0.3, 1), scale 0.6s cubic-bezier(0.2, 0.9, 0.3, 1); transition-delay: calc(var(--order) * 60ms); }
+  /* Sheets slide up over a softly fading backdrop. */
+  dialog[open] { animation: rise 0.42s cubic-bezier(0.2, 0.9, 0.25, 1); }
+  dialog[open]::backdrop { animation: dim 0.35s ease-out; }
+  @keyframes dim { from { opacity: 0; } }
+  .viewer[open] img { animation: zoom-in 0.4s cubic-bezier(0.2, 0.9, 0.3, 1); }
+  @keyframes zoom-in { from { opacity: 0; scale: 0.92; } }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

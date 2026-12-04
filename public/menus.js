@@ -9,7 +9,7 @@ export const sections = [
       ["huitres", "Huîtres"],
       ["escargots", "Escargots persillés"],
       ["foie-gras", "Foie gras et toasts"],
-      ["saumon", "Saumon fumé et blinis"],
+      ["saumon", "Truite fumée et blinis"],
       ["charcuterie", "Saucisson et charcuterie"],
       ["feuilletes", "Feuilletés apéritifs"],
       ["plateau-fromages", "Plateau de fromages"],
