@@ -294,6 +294,22 @@ function toast(text, undo) {
   toast.timer = setTimeout(() => (box.hidden = true), undo ? 6000 : 3500);
 }
 
+// A random id for this device, only to count how many people have the page open.
+let device = "";
+try {
+  device = localStorage.getItem("appareil") || "";
+  if (!/^[a-z0-9]{8,32}$/.test(device)) localStorage.setItem("appareil", (device = Math.random().toString(36).slice(2, 12) + Date.now().toString(36)));
+} catch {
+  device = Math.random().toString(36).slice(2, 12);
+}
+function showOnline(count) {
+  if (!count) return;
+  const text = count + " en ligne";
+  $("online").hidden = false;
+  if ($("online-text").textContent !== text) $("online-text").textContent = text;
+  $("online").title = count > 1 ? count + " personnes ont la page ouverte en ce moment" : "Tu es seul sur la page en ce moment";
+}
+
 async function call(path, data) {
   const response = await fetch("/api/" + path, {
     cache: "no-store",
@@ -317,7 +333,8 @@ async function refresh(back = false) {
   // Only the newest answer counts: an older one must not undo it.
   const turn = ++latest;
   try {
-    const next = await call("state");
+    const next = await call("state?vu=" + device);
+    showOnline(next.online);
     if (busy || turn !== latest) return;
     const news = loaded ? newsIn(next) : [];
     state = next;

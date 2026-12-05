@@ -67,9 +67,19 @@ function backUp() {
 backUp();
 setInterval(backUp, 3600000).unref();
 
-function state() {
+// Who has the page open: each device sends a random id with its regular check (every 10 s while visible).
+const seen = new Map();
+function online(id) {
+  const now = Date.now();
+  if (id && /^[a-z0-9]{8,32}$/.test(id) && (seen.has(id) || seen.size < 1000)) seen.set(id, now);
+  for (const [one, at] of seen) if (now - at > 30000) seen.delete(one);
+  return seen.size;
+}
+
+function state(id) {
   return {
     release,
+    online: online(id),
     already: db.prepare("SELECT item FROM already").all().map((row) => row.item),
     extras: db.prepare("SELECT id, section, label FROM extras ORDER BY rowid").all(),
     bringing: db.prepare("SELECT item, name, note FROM bringing ORDER BY rowid").all(),
@@ -283,7 +293,7 @@ const server = createServer(async (request, response) => {
   try {
     const path = request.url.split("?")[0];
     if (request.method === "GET" || request.method === "HEAD") {
-      if (path === "/api/state") return json(200, state());
+      if (path === "/api/state") return json(200, state(new URL(request.url, "http://x").searchParams.get("vu")));
       if (path === "/api/history") return json(200, historyList());
       if (path === "/api/photos") return json(200, photoList());
       if (path === "/photos/monnac-noel-2026.zip") return await sendZip(response, request.method === "HEAD");
